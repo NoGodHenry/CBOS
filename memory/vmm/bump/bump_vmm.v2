@@ -14,10 +14,10 @@ class BumpVirtualMemoryManager impl VirtualMemoryManager {
 
   // TODO: add safe guards
   virtual func allocate() -> &mut VirtualAllocationBlock {
-    block: &mut AllocationBlock = System.pmm.alloc_aligned();
+    block: u64 = System.pmm.alloc_aligned();
 
     // TODO: More modular
-    table_entry: &mut PageEntry = System.paging.map_page(block as u64, virtual_start_index);
+    table_entry: &mut PageEntry = System.paging.map_page(block, virtual_start_index);
     table_entry.writable(true);
 
     allocated_block: &mut VirtualAllocationBlock = virtual_start_index as &mut VirtualAllocationBlock;

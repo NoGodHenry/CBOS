@@ -42,6 +42,7 @@ void LimineLoader_static_load_static_0(void);
 void LimineLoader_post_init_static_0(void);
 void LimineLoader_set_static_framebuffer_static_3(void*, int, int);
 void LimineLoader_set_static_memory_map_static_2(void*, int);
+void LimineLoader_test_static_1(unsigned long);
 void SystemFont_populate_font_static_1(const char*);
 
 extern const char fontdata_8x16[4096];
@@ -51,13 +52,19 @@ extern void LimineLoader_halt_program_static_0() {
 }
 
 extern unsigned long LimineLoader_get_hhdm_static_0() {
+    if (hhdm_request.response == NULL) {
+        hcf();
+    }
+    if (hhdm_request.response->offset != (hhdm_request.response->offset & ~4095)) {
+      hcf();
+     }
     return hhdm_request.response->offset;
 }
 
 extern unsigned long LimineLoader_get_page_address_static_0() {
   unsigned long cr3;
   asm volatile ("mov %%cr3, %0": "=r"(cr3));
-  return (cr3 & ~0xFFFULL);
+  return (cr3 & ~4095);
 }
 
 extern void Paging_flush_paging_static_1(void *page) {
@@ -103,6 +110,9 @@ void kmain(void) {
     LimineLoader_set_static_memory_map_static_2(memmap_request.response->entries, memmap_request.response->entry_count);
 
     LimineLoader_post_init_static_0();
+
+    LimineLoader_test_static_1(hhdm_request.response->offset);
+    LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
 
     hcf();
 }

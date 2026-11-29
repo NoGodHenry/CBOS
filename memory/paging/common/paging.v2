@@ -6,12 +6,21 @@
 class Paging impl Loadable {
   pml4_table: &mut PageTable;
 
-  new() {
-    pml4_table = System.loader.get_page_table();
-  }
-
   mut virtual func load() -> void {
+    pml4_table = System.loader.get_page_table();
 
+    if (page_align_down(pml4_table as u64) != (pml4_table as u64)) {
+      System.logger.log_null_terminated("Page table return is not alighned!");
+    }
+
+    if (page_align_down(LimineLoader.get_hhdm()) != (LimineLoader.get_hhdm())) {
+      System.logger.log_null_terminated("HHDMtable return is not alighned!");
+    }
+    System.logger.log(LimineLoader.get_hhdm());
+
+    if (page_align_down(LimineLoader.get_page_address()) != (LimineLoader.get_page_address())) {
+      System.logger.log_null_terminated("PAGE PURE HHDMtable return is not alighned!");
+    }
   }
 
   mut func map_page(physical_address: u64, virtual_address: u64) -> &mut PageEntry {
@@ -37,37 +46,53 @@ class Paging impl Loadable {
     pd_table: &mut PageTable = get_page_table(pdp_table, pdp_index);
     pt_table: &mut PageTable = get_page_table(pd_table, pd_index);
 
-    return pt_table.get_page_entry(pt_index);
+    leaf: &mut PageEntry = pt_table.get_page_entry(pt_index);
+
+    leaf.physical_address(physical_address >> 12);
+    leaf.writable(true);
+    leaf.present(true);
+
+    flush_paging(virtual_address);
+
+    return leaf;
   }
 
   static func get_page_table(table: &mut PageTable, index: u32) -> &mut PageTable {
+    System.logger.log_null_terminated("Accessing:");
+    System.logger.log(index);
     entry: &mut PageEntry = table.get_page_entry(index);
+    System.logger.log(entry as u64);
+    if (page_align_down((table as u64)) == (table as u64))  {
+      System.logger.log_null_terminated("Is page alighned");
+    } else {
+      System.logger.log_null_terminated("NOT page alighned");
+    }
 
     if (!entry.present()) {
-      physical_address: &mut AllocationBlock = System.pmm.alloc_aligned();
-      base_table: &mut PageTable = System.physical_map.physical_to_virtual(physical_address as u64) as &mut PageTable;
+      physical_address: u64 = System.pmm.alloc_aligned();
+      base_table: &mut PageTable = System.physical_map.physical_to_virtual(physical_address) as &mut PageTable;
 
       // TODO: Use Boxes!
       Unsafe.memory_set(base_table as u64, 0 as u8, 4096 as u64);
 
-      entry.present(true);
       entry.physical_address((physical_address as u64) >> 12);
+      entry.writable(true);
+      entry.present(true);
 
       return base_table;
     }
 
-    entry_existing: &mut PageEntry = table.get_page_entry(index);
-    table_physical_address: u64 = entry_existing.physical_address();
+    table_physical_address: u64 = entry.physical_address();
 
     return System.physical_map.physical_to_virtual(table_physical_address << 12) as &mut PageTable;
   }
 
   static func page_align_up(in: u64) -> u64 {
-    return (in + 4095) & ~4095;
+    return (in + 4095) & (~(4095 as u64));
   }
 
   static func page_align_down(in: u64) -> u64 {
-    return in & ~4095;
+    return in & (~(4095 as u64));
   }
 
   static native func flush_paging(virtual_address: u64) -> void;

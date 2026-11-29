@@ -20,7 +20,7 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
       return;
     }
 
-    this.start = usableMemory.get_value_unsafe().base;
+    this.start = Paging.page_align_up(usableMemory.get_value_unsafe().base);
     this.end = usableMemory.get_value_unsafe().length + this.start;
     this.index = this.start;
   }
@@ -35,7 +35,7 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
     return index;
   }
 
-  virtual func alloc_aligned() -> &mut AllocationBlock {
-    return pointer_alloc(4096 as u64) as &mut AllocationBlock;
+  virtual func alloc_aligned() -> u64 {
+    return pointer_alloc(4096 as u64);
   }
 }

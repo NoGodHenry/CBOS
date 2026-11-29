@@ -58,6 +58,11 @@ class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
     return get_hhdm();
   }
 
+  static func test(value: u64) -> void {
+    System.logger.log_null_terminated("C test value");
+    System.logger.log(value);
+  }
+
   static native func halt_program() -> void;
   static native func get_page_address() -> u64;
   static native func get_hhdm() -> u64;

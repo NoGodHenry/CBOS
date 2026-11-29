@@ -3,5 +3,5 @@
 #import "main"
 
 interface PhysicalMemoryManager {
-  virtual func alloc_aligned() -> &mut AllocationBlock;
+  virtual func alloc_aligned() -> u64;
 }

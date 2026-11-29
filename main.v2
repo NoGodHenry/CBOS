@@ -48,19 +48,18 @@ class System {
 
     data: u8[5] = new u8[5]();
 
-    while (count < view.size) {
-      logger.log_null_terminated(
-        loader.get_memory_map().get_memory_entry_type(
-           view.get_at(count)
-        )
-      );
-
-      count = count + 1;
-    }
-
     logger.log_null_terminated("Test");
 
     table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
+
+    //table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
+
+/*
+    test1: &u8[] = 0x9000 as &u8[];
+    test1[0] = 69;
+
+    test2: &u8[] = 45056 as &u8[];
+    logger.log(test2[0] as i32); */
   }
 
   static func panic(reason: &u8[]) -> void {
