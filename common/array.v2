@@ -1,8 +1,8 @@
 class Array<P> {
   size: P[];
-  data: int;
+  data: u32;
 
-  new(size: P[], data: int) {
+  new(data: P[], size: u32) {
     this.size = size;
     this.data = data;
   }
@@ -14,14 +14,14 @@ class Array<P> {
 
 class ArrayView<P> {
   data: &P[];
-  size: int;
+  size: u32;
 
-  new(data: &P[], size: int) {
+  new(data: &P[], size: u32) {
     this.data = data;
     this.size = size;
   }
 
-  func get_at(index: int) -> P {
+  func get_at(index: u32) -> P {
     if (index < 0 || index > size)
       return data[0];
 

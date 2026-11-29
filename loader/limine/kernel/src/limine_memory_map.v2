@@ -9,8 +9,8 @@ class LimineMemoryMapTable extends MemoryMapTable {
     return entry.type == 0;
   }
 
-  mut virtual func get_memory_entry_type(entry: &MemoryMapEntry) -> &byte[] {
-    type: long = entry.type;
+  mut virtual func get_memory_entry_type(entry: &MemoryMapEntry) -> &u8[] {
+    type: u64 = entry.type;
     if (type == 0) {
       return "Usable RAM";
     }

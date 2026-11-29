@@ -11,8 +11,8 @@ class Canvas impl TextCanvas {
     this.drawable = drawable;
   }
 
-  mut virtual func draw_text(x: int, y: int, str: String) -> void {
-    index: int = 0;
+  mut virtual func draw_text(x: u32, y: u32, str: String) -> void {
+    index: u32 = 0;
     while (index < str.size) {
 
       font.draw(drawable, x + index * font.character_spacing(), y * font.character_height(), str.get_at(index));

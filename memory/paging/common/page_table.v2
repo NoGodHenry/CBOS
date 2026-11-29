@@ -4,18 +4,18 @@ class PageTable {
   entries: PageEntry[256];
 
   new() {
-    i: int = 0;
+    i: u32 = 0;
     while (i < 256) {
       entries[i].flags = 0;
       i = i + 1;
     }
   }
 
-  func present(index: int) -> bool {
+  func present(index: u32) -> bool {
     return this.entries[index].present();
   }
 
-  func get_page_entry(index: int) -> &mut PageEntry {
+  func get_page_entry(index: u32) -> &mut PageEntry {
     return &mut this.entries[index];
   }
 }

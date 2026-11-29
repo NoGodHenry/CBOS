@@ -33,11 +33,11 @@ class System {
     paging.load();
     pmm.load();
 
-    count: int = 0;
+    count: u32 = 0;
 
     view: ArrayView<&MemoryMapEntry> = loader.get_memory_map().entries;
 
-    data: byte[5] = new byte[5]();
+    data: u8[5] = new u8[5]();
 
     while (count < view.size) {
       logger.log_null_terminated(
@@ -52,15 +52,15 @@ class System {
     logger.log_null_terminated("Test");
   }
 
-  static func panic(reason: &byte[]) -> void {
-    panic_optional(new Optional<&byte[]>(reason));
+  static func panic(reason: &u8[]) -> void {
+    panic_optional(new Optional<&u8[]>(reason));
   }
 
   static func panic() -> void {
-    panic_optional(new Optional<&byte[]>());
+    panic_optional(new Optional<&u8[]>());
   }
 
-  static func panic_optional(reason: Optional<&byte[]>) -> void {
+  static func panic_optional(reason: Optional<&u8[]>) -> void {
     // TODO: This is potentially unsafe
     if (reason.is_present()) {
       logger.log_null_terminated(reason.get_value());

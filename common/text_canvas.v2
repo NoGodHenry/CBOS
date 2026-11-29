@@ -2,6 +2,6 @@
 #import "font/common/font"
 
 interface TextCanvas {
-  mut virtual func draw_text(x: int, y: int, str: String) -> void;
+  mut virtual func draw_text(x: u32, y: u32, str: String) -> void;
   virtual func get_font() -> &Font;
 }

@@ -1,21 +1,21 @@
 #import "common/array"
 
-class String extends ArrayView<byte> {
-  new(data: &byte[], size: int) {
+class String extends ArrayView<u8> {
+  new(data: &u8[], size: u32) {
     this.data = data;
     this.size = size;
   }
 
-  static func from(data: &byte[], len: int) -> String {
+  static func from(data: &u8[], len: u32) -> String {
     return new String(data, len);
   }
 
-  static func from_null_terminated(data: &byte[]) -> String {
+  static func from_null_terminated(data: &u8[]) -> String {
     return new String(data, strlen_null_terminated(data));
   }
 
-  static func strlen_null_terminated(data: &byte[]) -> int {
-    len: int = 0;
+  static func strlen_null_terminated(data: &u8[]) -> u32 {
+    len: u32 = 0;
     while (data[len] != 0) {
       len = len + 1;
     }

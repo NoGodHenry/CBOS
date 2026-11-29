@@ -1,0 +1,24 @@
+#import "memory/vmm/common/vmm"
+#import "main"
+
+class BumpVirtualMemoryManager impl VirtualMemoryManager {
+  virtual_start_index: u64;
+
+  new(start: u64)  {
+    virtual_start_index = Paging.page_align_up(start);
+  }
+
+  virtual func allocate() -> &mut VirtualAllocationBlock {
+    block: &mut AllocationBlock = System.pmm.alloc_aligned();
+
+    table_entry: &mut PageEntry = System.paging.map_page(block as u64, virtual_start_index);
+    table_entry.present(true);
+    table_entry.writable(true);
+
+    virtual_start_index = virtual_start_index + 4096;
+  }
+
+  virtual func free(block: &mut VirtualAllocationBlock) -> void {
+
+  }
+}

@@ -1,7 +1,7 @@
 #import "common/drawable"
 
 interface Font {
-    virtual func draw(canvas: &mut Drawable, x: int, y: int, input: byte) -> void;
-    virtual func character_spacing() -> int;
-    virtual func character_height() -> int;
+    virtual func draw(canvas: &mut Drawable, x: u32, y: u32, input: u8) -> void;
+    virtual func character_spacing() -> u32;
+    virtual func character_height() -> u32;
 }

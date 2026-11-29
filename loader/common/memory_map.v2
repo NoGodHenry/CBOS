@@ -12,10 +12,13 @@ class MemoryMapTable {
     return 0;
   }
 
+  virtual func is_kernel_memory(entry: &MemoryMapEntry) -> bool {
+    return 0;
+  }
+
   func get_usable_memory() -> Optional<&MemoryMapEntry> {
-    index: int = 0;
+    index: u32 = 0;
     while (index < entries.size) {
-      System.logger.log_null_terminated(get_memory_entry_type(entries.get_at(index)));
       if (is_usable_memory(entries.get_at(index))) {
         return new Optional<&MemoryMapEntry>(entries.get_at(index));
       }
@@ -26,17 +29,17 @@ class MemoryMapTable {
     return new Optional<&MemoryMapEntry>();
   }
 
-  mut virtual func get_memory_entry_type(entry: &MemoryMapEntry) -> &byte[] {
+  mut virtual func get_memory_entry_type(entry: &MemoryMapEntry) -> &u8[] {
     return "not used";
   }
 }
 
 class MemoryMapEntry {
-  base: long;
-  length: long;
-  type: long;
+  base: u64;
+  length: u64;
+  type: u64;
 
-  new(base: long, length: long, type: long) {
+  new(base: u64, length: u64, type: u64) {
     this.base = base;
     this.length = length;
     this.type = type;

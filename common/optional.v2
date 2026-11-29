@@ -26,4 +26,8 @@ class Optional<P> {
   func is_present() -> bool {
     return this.present;
   }
+
+  func is_empty() -> bool {
+    return !this.present;
+  }
 }

@@ -3,13 +3,13 @@
 #import "common/text_canvas"
 
 class Terminal {
-  line_count: int;
+  line_count: u32;
   canvas: &mut TextCanvas;
 
-  line_index: int;
-  line_offset: int;
+  line_index: u32;
+  line_offset: u32;
 
-  new(line_count: int, canvas: &mut TextCanvas) {
+  new(line_count: u32, canvas: &mut TextCanvas) {
     this.line_count = line_count;
     this.canvas = canvas;
 

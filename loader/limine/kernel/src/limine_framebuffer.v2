@@ -1,17 +1,17 @@
 #import "loader/common/framebuffer"
 
 class LimineFramebuffer impl LoaderFramebuffer {
-  array: &mut int[];
-  width: int;
-  height: int;
+  array: &mut u32[];
+  width: u32;
+  height: u32;
 
-  new(array_: &mut int[], width_: int, height_: int) {
+  new(array_: &mut u32[], width_: u32, height_: u32) {
     this.array = array_;
     this.width = width_;
     this.height = height_;
   }
 
-  mut virtual func write(x: int, y: int, value: int) -> void {
+  mut virtual func write(x: u32, y: u32, value: u32) -> void {
     if (x < 0 || x > width)
       return;
 
@@ -21,11 +21,11 @@ class LimineFramebuffer impl LoaderFramebuffer {
     this.array[x + this.width * y] = value;
   }
 
-  mut virtual func get_height() -> int {
+  mut virtual func get_height() -> u32 {
     return this.height;
   }
 
-  virtual func get_width() -> int {
+  virtual func get_width() -> u32 {
     return this.width;
   }
 }

@@ -7,28 +7,28 @@ class DirectTerminalLogger impl Logger {
     System.graphics.get_terminal().new_line();
   }
 
-  virtual func log(number: int) -> void {
-    buffer: byte[16] = new byte[16]();
-    count: int = 0;
-    value: int = number;
+  virtual func log(number: i32) -> void {
+    buffer: u8[16] = new u8[16]();
+    count: u32 = 0;
+    value: i32 = number;
 
     if (value == 0) {
         buffer[0] = 48;
         count = 1;
     } else {
         while (value > 0) {
-            digit: int = value % 10;
+            digit: u32 = value % 10;
             buffer[count] = digit + 48;
             count = count + 1;
             value = value / 10;
         }
     }
 
-    left: int = 0;
-    right: int = count - 1;
+    left: i32 = 0;
+    right: i32 = count - 1;
 
     while (left < right) {
-        temp: byte = buffer[left];
+        temp: i32 = buffer[left];
         buffer[left] = buffer[right];
         buffer[right] = temp;
         left = left + 1;

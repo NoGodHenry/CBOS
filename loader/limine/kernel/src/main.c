@@ -42,13 +42,11 @@ extern void LimineLoader_halt_program_static_0() {
     hcf();
 }
 
-extern void Paging_set_page_address_static_1(void *address) {
-    __asm__ volatile (
-        "mov %0, %%cr3"
-        :
-        : "r"((uintptr_t)address)
-        : "memory"
-    );
+extern void* Paging_get_page_address_static_0() {
+  void* cr3;
+  asm volatile ("mov %%cr3, %0": "=r"(cr3));
+
+  return cr3;
 }
 
 extern void Paging_flush_paging_static_1(void *page) {
