@@ -4,8 +4,9 @@
 #import "loader/limine/kernel/src/limine_framebuffer"
 #import "loader/limine/kernel/src/limine_memory_map"
 #import "main"
+#import "loader/common/hhdm"
 
-class LimineLoader impl Loader {
+class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
   framebuffer: LimineFramebuffer;
   memory_map: LimineMemoryMapTable;
 
@@ -49,5 +50,15 @@ class LimineLoader impl Loader {
     return &mut this.framebuffer;
   }
 
+  mut virtual func get_page_table() -> &mut PageTable {
+    return (get_page_address() + get_hhdm()) as &mut PageTable;
+  }
+
+  virtual func get_hhdm_offset() -> u64 {
+    return get_hhdm();
+  }
+
   static native func halt_program() -> void;
+  static native func get_page_address() -> u64;
+  static native func get_hhdm() -> u64;
 }

@@ -1,0 +1,14 @@
+#import "main"
+class Box<T> {
+  ptr: &mut T;
+
+  new(ptr: &mut T) {
+    this.ptr = ptr;
+  }
+
+  new(ptr: &mut AllocationBlock, data: T) {
+    this.ptr = ptr as &mut T;
+
+    // TODO: memcpy + sizeof
+  }
+}

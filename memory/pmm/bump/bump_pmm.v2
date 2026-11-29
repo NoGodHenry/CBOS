@@ -3,13 +3,13 @@
 #import "main"
 
 class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
-  base: u64;
-  length: u64;
+  start: u64;
+  end: u64;
   index: u64;
 
   new() {
-    base = 0;
-    length = 0;
+    start = 0;
+    end = 0;
   }
 
   mut virtual func load() -> void {
@@ -20,22 +20,22 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
       return;
     }
 
-    this.base = usableMemory.get_value_unsafe().base;
-    this.length = usableMemory.get_value_unsafe().length;
-    this.index = base;
+    this.start = usableMemory.get_value_unsafe().base;
+    this.end = usableMemory.get_value_unsafe().length + this.start;
+    this.index = this.start;
   }
 
-  func pointer_alloc(size: u64, alightment: u64) -> u64 {
-    if (index + size >= length) {
+  func pointer_alloc(size: u64) -> u64 {
+    if (index + size >= end) {
       System.panic("Out of memory!");
     }
 
-    index = (index + size + (alightment - 1)) & ~(alightment - 1);
+    index = Paging.page_align_up(index + size);
 
     return index;
   }
 
   virtual func alloc_aligned() -> &mut AllocationBlock {
-    return pointer_alloc(4096 as u64, 4096 as i64) as &mut AllocationBlock;
+    return pointer_alloc(4096 as u64) as &mut AllocationBlock;
   }
 }

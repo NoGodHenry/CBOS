@@ -1,0 +1,14 @@
+#import "memory/physical_map/common/physical_map"
+#import "loader/common/hhdm"
+
+class HigherHalfDirectMap impl PhysicalMap {
+  loader: &LoaderHigherHalfDirectMap;
+
+  mut virtual func load() -> void {
+    loader = &System.loader;
+  }
+
+  virtual func physical_to_virtual(physical_pointer: u64) -> u64 {
+    return loader.get_hhdm_offset() + physical_pointer;
+  }
+}

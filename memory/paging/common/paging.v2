@@ -1,12 +1,13 @@
 #import "memory/paging/common/page_table"
 #import "memory/paging/common/page_entry"
 #import "common/loadable"
+#import "common/unsafe"
 
 class Paging impl Loadable {
   pml4_table: &mut PageTable;
 
   new() {
-    pml4_table = get_page_address();
+    pml4_table = System.loader.get_page_table();
   }
 
   mut virtual func load() -> void {
@@ -19,6 +20,19 @@ class Paging impl Loadable {
     pd_index: u32 = (virtual_address >> 21) & 0x1FF as u32;
     pt_index: u32 = (virtual_address >> 12) & 0x1FF as u32;
 
+    System.logger.log_null_terminated("mapping (P) to (V). Access into (V) will return same as the access to (P)");
+    System.logger.log_null_terminated("P:");
+    System.logger.log(physical_address);
+    System.logger.log_null_terminated("V:");
+    System.logger.log(virtual_address);
+    System.logger.log_null_terminated("pml4:");
+    System.logger.log(pml4_index as i32);
+    System.logger.log(pdp_index as i32);
+    System.logger.log(pd_index as i32);
+    System.logger.log(pt_index as i32);
+    System.logger.log_null_terminated("ptr:");
+    System.logger.log(pml4_table as u64);
+
     pdp_table: &mut PageTable = get_page_table(pml4_table, pml4_index);
     pd_table: &mut PageTable = get_page_table(pdp_table, pdp_index);
     pt_table: &mut PageTable = get_page_table(pd_table, pd_index);
@@ -27,20 +41,25 @@ class Paging impl Loadable {
   }
 
   static func get_page_table(table: &mut PageTable, index: u32) -> &mut PageTable {
-    if (!table.present(index)) {
-      entry: &mut PageEntry = table.get_page_entry(index);
-      base_table: &mut PageTable = System.pmm.alloc_page_table();
+    entry: &mut PageEntry = table.get_page_entry(index);
+
+    if (!entry.present()) {
+      physical_address: &mut AllocationBlock = System.pmm.alloc_aligned();
+      base_table: &mut PageTable = System.physical_map.physical_to_virtual(physical_address as u64) as &mut PageTable;
+
+      // TODO: Use Boxes!
+      Unsafe.memory_set(base_table as u64, 0 as u8, 4096 as u64);
 
       entry.present(true);
-
-      entry.physical_address(
-          (base_table as u64) >> 12
-      );
+      entry.physical_address((physical_address as u64) >> 12);
 
       return base_table;
     }
 
-    return (table.get_page_entry(index).physical_address() << 12) as &mut PageTable;
+    entry_existing: &mut PageEntry = table.get_page_entry(index);
+    table_physical_address: u64 = entry_existing.physical_address();
+
+    return System.physical_map.physical_to_virtual(table_physical_address << 12) as &mut PageTable;
   }
 
   static func page_align_up(in: u64) -> u64 {
@@ -50,8 +69,6 @@ class Paging impl Loadable {
   static func page_align_down(in: u64) -> u64 {
     return in & ~4095;
   }
-
-  static native func get_page_address() -> &mut PageTable;
 
   static native func flush_paging(virtual_address: u64) -> void;
 }

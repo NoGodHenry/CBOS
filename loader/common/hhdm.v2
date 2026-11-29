@@ -1,0 +1,3 @@
+interface LoaderHigherHalfDirectMap {
+  virtual func get_hhdm_offset() -> u64;
+}

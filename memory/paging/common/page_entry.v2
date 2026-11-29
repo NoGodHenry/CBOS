@@ -30,6 +30,8 @@ class PageEntry {
   }
 
   func present() -> bool {
+    System.logger.log_null_terminated("The present pointer:");
+    System.logger.log(this as u64);
     return this.get_flag(0);
   }
 

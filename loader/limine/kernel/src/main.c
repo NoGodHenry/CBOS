@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <limine.h>
 
+#include "memory.h"
+
 __attribute__((used, section(".limine_requests")))
 static volatile uint64_t limine_base_revision[] = LIMINE_BASE_REVISION(6);
 
@@ -15,6 +17,12 @@ static volatile struct limine_framebuffer_request framebuffer_request = {
 __attribute__((used, section(".limine_requests")))
 static volatile struct limine_memmap_request memmap_request = {
     .id = LIMINE_MEMMAP_REQUEST_ID,
+    .revision = 0
+};
+
+__attribute__((used,section(".limine_requests")))
+volatile struct limine_hhdm_request hhdm_request = {
+    .id = LIMINE_HHDM_REQUEST_ID,
     .revision = 0
 };
 
@@ -42,17 +50,23 @@ extern void LimineLoader_halt_program_static_0() {
     hcf();
 }
 
-extern void* Paging_get_page_address_static_0() {
-  void* cr3;
-  asm volatile ("mov %%cr3, %0": "=r"(cr3));
+extern unsigned long LimineLoader_get_hhdm_static_0() {
+    return hhdm_request.response->offset;
+}
 
-  return cr3;
+extern unsigned long LimineLoader_get_page_address_static_0() {
+  unsigned long cr3;
+  asm volatile ("mov %%cr3, %0": "=r"(cr3));
+  return (cr3 & ~0xFFFULL);
 }
 
 extern void Paging_flush_paging_static_1(void *page) {
 	__asm__ volatile ("invlpg (%0)" :: "r" (page) : "memory");
 }
 
+extern void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {
+  memset(ptr, value, length);
+}
 
 //void BumpPhysicalMemoryManager_print_num_static_1(long);
 extern void BumpPhysicalMemoryManager_pointer_print_static_1(void* address) {

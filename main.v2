@@ -8,6 +8,9 @@
 #import "logger/common/logger"
 #import "logger/direct_term/direct_term_logger"
 #import "memory/pmm/bump/bump_pmm"
+#import "memory/vmm/bump/bump_vmm"
+#import "memory/physical_map/common/physical_map"
+#import "memory/physical_map/hhdm/hhdm"
 
 class System {
   static loader: LimineLoader;
@@ -16,6 +19,8 @@ class System {
   static logger: DirectTerminalLogger;
   static graphics: TerminalGraphics;
   static pmm: BumpPhysicalMemoryManager;
+  static vmm: BumpVirtualMemoryManager;
+  static physical_map: HigherHalfDirectMap;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -24,14 +29,18 @@ class System {
     logger = new DirectTerminalLogger();
     graphics = new TerminalGraphics();
     pmm = new BumpPhysicalMemoryManager();
+    vmm = new BumpVirtualMemoryManager(4096*8);
+    physical_map = new HigherHalfDirectMap();
 
     loader.load();
   }
 
   static func post_init() -> void {
+    physical_map.load();
     graphics.load();
     paging.load();
     pmm.load();
+    vmm.load();
 
     count: u32 = 0;
 
@@ -50,6 +59,8 @@ class System {
     }
 
     logger.log_null_terminated("Test");
+
+    table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
   }
 
   static func panic(reason: &u8[]) -> void {

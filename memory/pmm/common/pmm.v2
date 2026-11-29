@@ -3,9 +3,5 @@
 #import "main"
 
 interface PhysicalMemoryManager {
-  func alloc_page_table() -> &mut PageTable {
-    return this.alloc_aligned() as &mut PageTable;
-  }
-
   virtual func alloc_aligned() -> &mut AllocationBlock;
 }
