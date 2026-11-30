@@ -21,7 +21,7 @@ class LimineFramebuffer impl LoaderFramebuffer {
     this.array[x + this.width * y] = value;
   }
 
-  mut virtual func get_height() -> u32 {
+  virtual func get_height() -> u32 {
     return this.height;
   }
 

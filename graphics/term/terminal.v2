@@ -31,4 +31,8 @@ class Terminal {
       this.line_index = 0;
     }
   }
+
+  mut virtual func clear() -> void {
+    this.canvas.fill(0);
+  }
 }

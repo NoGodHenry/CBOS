@@ -29,26 +29,13 @@ class Paging impl Loadable {
     pd_index: u32 = (virtual_address >> 21) & 0x1FF as u32;
     pt_index: u32 = (virtual_address >> 12) & 0x1FF as u32;
 
-    System.logger.log_null_terminated("mapping (P) to (V). Access into (V) will return same as the access to (P)");
-    System.logger.log_null_terminated("P:");
-    System.logger.log(physical_address);
-    System.logger.log_null_terminated("V:");
-    System.logger.log(virtual_address);
-    System.logger.log_null_terminated("pml4:");
-    System.logger.log(pml4_index as i32);
-    System.logger.log(pdp_index as i32);
-    System.logger.log(pd_index as i32);
-    System.logger.log(pt_index as i32);
-    System.logger.log_null_terminated("ptr:");
-    System.logger.log(pml4_table as u64);
-
     pdp_table: &mut PageTable = get_page_table(pml4_table, pml4_index);
     pd_table: &mut PageTable = get_page_table(pdp_table, pdp_index);
     pt_table: &mut PageTable = get_page_table(pd_table, pd_index);
 
     leaf: &mut PageEntry = pt_table.get_page_entry(pt_index);
 
-    leaf.physical_address(physical_address >> 12);
+    leaf.physical_address(physical_address);
     leaf.writable(true);
     leaf.present(true);
 
@@ -58,14 +45,10 @@ class Paging impl Loadable {
   }
 
   static func get_page_table(table: &mut PageTable, index: u32) -> &mut PageTable {
-    System.logger.log_null_terminated("Accessing:");
-    System.logger.log(index);
     entry: &mut PageEntry = table.get_page_entry(index);
-    System.logger.log(entry as u64);
-    if (page_align_down((table as u64)) == (table as u64))  {
-      System.logger.log_null_terminated("Is page alighned");
-    } else {
-      System.logger.log_null_terminated("NOT page alighned");
+
+    if (entry.present() && entry.pat()) {
+       System.panic("Paging: unexpected pat entry");
     }
 
     if (!entry.present()) {
@@ -75,16 +58,14 @@ class Paging impl Loadable {
       // TODO: Use Boxes!
       Unsafe.memory_set(base_table as u64, 0 as u8, 4096 as u64);
 
-      entry.physical_address((physical_address as u64) >> 12);
+      entry.physical_address(physical_address as u64);
       entry.writable(true);
       entry.present(true);
 
       return base_table;
     }
 
-    table_physical_address: u64 = entry.physical_address();
-
-    return System.physical_map.physical_to_virtual(table_physical_address << 12) as &mut PageTable;
+    return System.physical_map.physical_to_virtual(entry.physical_address()) as &mut PageTable;
   }
 
   static func page_align_up(in: u64) -> u64 {

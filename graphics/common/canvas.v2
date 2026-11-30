@@ -21,6 +21,23 @@ class Canvas impl TextCanvas {
     }
   }
 
+  mut virtual func fill(color: u32) -> void {
+    drawable_width: u32 = drawable.get_width();
+    drawable_height: u32 = drawable.get_height();
+
+    x: u32 = 0;
+    while (x < drawable_width) {
+      y: u32 = 0;
+
+      while (y < drawable_height) {
+        drawable.write(x, y, color);
+
+        y = y + 1;
+      }
+      x = x + 1;
+    }
+  }
+
   virtual func get_font() -> &Font {
     return font;
   }

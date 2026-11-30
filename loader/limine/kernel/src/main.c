@@ -111,8 +111,8 @@ void kmain(void) {
 
     LimineLoader_post_init_static_0();
 
-    LimineLoader_test_static_1(hhdm_request.response->offset);
-    LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
+    //LimineLoader_test_static_1(hhdm_request.response->offset);
+    //LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
 
     hcf();
 }

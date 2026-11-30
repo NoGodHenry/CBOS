@@ -3,5 +3,7 @@
 
 interface TextCanvas {
   mut virtual func draw_text(x: u32, y: u32, str: String) -> void;
+  mut virtual func fill(color: u32) -> void;
+
   virtual func get_font() -> &Font;
 }

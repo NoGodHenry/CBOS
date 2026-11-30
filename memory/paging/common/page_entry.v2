@@ -16,7 +16,7 @@ class PageEntry {
     mask: u64 = field_mask << offset;
     shifted_value: u64 = (value << offset) & mask;
 
-    this.flags = (this.flags & ~mask) | shifted_value;
+    this.flags = (this.flags & (~(mask))) | shifted_value;
   }
 
   func get_flag(bit: u32) -> bool {
@@ -30,8 +30,6 @@ class PageEntry {
   }
 
   func present() -> bool {
-    System.logger.log_null_terminated("The present pointer:");
-    System.logger.log(this as u64);
     return this.get_flag(0);
   }
 

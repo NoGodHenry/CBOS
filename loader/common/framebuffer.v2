@@ -1,6 +1,5 @@
 #import "common/drawable"
 
 interface LoaderFramebuffer extends Drawable {
-  mut virtual func get_height() -> u32;
-  virtual func get_width() -> u32;
+
 }

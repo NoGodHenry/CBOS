@@ -52,14 +52,19 @@ class System {
 
     table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
 
-    //table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
+    table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
 
-/*
-    test1: &u8[] = 0x9000 as &u8[];
+
+    test1: &u8[] = (0x9003 as u64) as &u8[];
+    test2: &u8[] = (45059 as u64) as &u8[];
     test1[0] = 69;
+    logger.log(test1[0] as i32);
 
-    test2: &u8[] = 45056 as &u8[];
-    logger.log(test2[0] as i32); */
+    test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
+
+    logger.log(test3[0] as i32);
+
+    logger.log(test2[0] as i32);
   }
 
   static func panic(reason: &u8[]) -> void {
