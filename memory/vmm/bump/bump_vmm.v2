@@ -19,7 +19,7 @@ class BumpVirtualMemoryManager impl VirtualMemoryManager {
     block: u64 = System.pmm.alloc_aligned();
 
     // TODO: More modular
-    System.paging.map_page(block, virtual_start_index);
+    pml4.map_page(block, virtual_start_index);
 
     allocated_block: &mut VirtualAllocationBlock = virtual_start_index as &mut VirtualAllocationBlock;
 
