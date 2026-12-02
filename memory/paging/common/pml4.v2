@@ -1,0 +1,51 @@
+#import "memory/paging/common/page_table"
+
+class PML4 extends PageTable {
+
+  mut func map_page(physical_address: u64, virtual_address: u64) -> &mut PageEntry {
+    pml4_index: u32 = (virtual_address >> 39) & 0x1FF as u32;
+    pdp_index: u32 = (virtual_address >> 30) & 0x1FF as u32;
+    pd_index: u32 = (virtual_address >> 21) & 0x1FF as u32;
+    pt_index: u32 = (virtual_address >> 12) & 0x1FF as u32;
+
+    pdp_table: &mut PageTable = get_page_table(pml4_table, pml4_index);
+    pd_table: &mut PageTable = get_page_table(pdp_table, pdp_index);
+    pt_table: &mut PageTable = get_page_table(pd_table, pd_index);
+
+    leaf: &mut PageEntry = pt_table.get_page_entry(pt_index);
+
+    leaf.physical_address(physical_address);
+    leaf.writable(true);
+    leaf.present(true);
+
+    flush_paging(virtual_address);
+
+    return leaf;
+  }
+
+  static func get_page_table(table: &mut PageTable, index: u32) -> &mut PageTable {
+    entry: &mut PageEntry = table.get_page_entry(index);
+
+    if (entry.present() && entry.pat()) {
+       System.panic("Paging: unexpected pat entry");
+    }
+
+    if (!entry.present()) {
+      physical_address: u64 = System.pmm.alloc_aligned();
+      base_table: &mut PageTable = System.physical_map.physical_to_virtual(physical_address) as &mut PageTable;
+
+      // TODO: Use Boxes!
+      Unsafe.memory_set(base_table as u64, 0 as u8, 4096 as u64);
+
+      entry.physical_address(physical_address as u64);
+      entry.writable(true);
+      entry.present(true);
+
+      return base_table;
+    }
+
+    return System.physical_map.physical_to_virtual(entry.physical_address()) as &mut PageTable;
+  }
+
+  static native func flush_paging(virtual_address: u64) -> void;
+}

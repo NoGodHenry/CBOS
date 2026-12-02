@@ -1,0 +1,6 @@
+#import "memory/paging/common/paging"
+#import "memory/paging/common/pml4"
+
+interface PagingFactory extends Loadable {
+  virtual func createTable() -> &mut PML4;
+}

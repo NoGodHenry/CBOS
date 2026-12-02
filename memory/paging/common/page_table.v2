@@ -11,10 +11,6 @@ class PageTable {
     }
   }
 
-  func present(index: u32) -> bool {
-    return this.entries[index].present();
-  }
-
   func get_page_entry(index: u32) -> &mut PageEntry {
     return &mut this.entries[index];
   }

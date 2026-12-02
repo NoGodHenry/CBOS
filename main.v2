@@ -65,6 +65,13 @@ class System {
     logger.log(test3[0] as i32);
 
     logger.log(test2[0] as i32);
+
+    block: &mut u8[] = System.vmm.allocate() as &mut u8[];
+    b: u32 = 0;
+    while (b < 300)  {
+      block[b] = 69;
+      b = b + 1;
+    }
   }
 
   static func panic(reason: &u8[]) -> void {
