@@ -14,22 +14,23 @@
 
 class System {
   static loader: LimineLoader;
-  static paging: Paging;
   static font: SystemFont;
   static logger: DirectTerminalLogger;
   static graphics: TerminalGraphics;
   static pmm: BumpPhysicalMemoryManager;
-  static vmm: BumpVirtualMemoryManager;
+  static vmm_factory: BumpVirtualMemoryManagerFactory;
+  static paging_factory: PhysicalPagingFactory;
+  static kmm: KernelMemoryManager;
   static physical_map: HigherHalfDirectMap;
 
   static func init() -> void {
     loader = new LimineLoader();
-    paging = new Paging();
     font = new SystemFont();
     logger = new DirectTerminalLogger();
     graphics = new TerminalGraphics();
     pmm = new BumpPhysicalMemoryManager();
-    vmm = new BumpVirtualMemoryManager(4096*8);
+    kmm = new PhysicalProxyKernelMemoryManager();
+    paging_factory = new PhysicalPagingFactory();
     physical_map = new HigherHalfDirectMap();
 
     loader.load();
@@ -40,7 +41,6 @@ class System {
     graphics.load();
     paging.load();
     pmm.load();
-    vmm.load();
 
     count: u32 = 0;
 

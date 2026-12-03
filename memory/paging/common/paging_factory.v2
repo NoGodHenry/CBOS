@@ -1,0 +1,7 @@
+#import "memory/paging/common/paging"
+#import "memory/paging/common/pml4"
+#import "common/pair"
+
+interface PagingFactory {
+  virtual func create_table() -> Pair<&mut PML4, u64>;
+}

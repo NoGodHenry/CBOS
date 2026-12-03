@@ -1,4 +1,0 @@
-#import "memory/vmm/common/vmm"
-interface VirtualMemoryManagerFactory {
-  virtual func create() -> &mut VirtualMemoryManager;
-}

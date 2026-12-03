@@ -1,0 +1,14 @@
+#import "memory/paging/common/paging_factory"
+#import "main"
+
+class PhysicalPagingFactory impl PagingFactory {
+
+  virtual func create_table() -> Pair<&mut PML4, u64> {
+    page_addr: u64 = System.pmm.alloc_aligned();
+
+    return new Pair<&mut PML4, u64>(
+      System.physical_map.physical_to_virtual(page_addr) as &mut PML4,
+      page_addr
+    );
+  }
+}
