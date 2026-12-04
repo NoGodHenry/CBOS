@@ -75,6 +75,10 @@ extern void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned 
   memset(ptr, value, length);
 }
 
+extern void Unsafe_memory_copy_static_3(void* destination, void* source, unsigned long length) {
+  memcpy(destination, source, length);
+}
+
 //void BumpPhysicalMemoryManager_print_num_static_1(long);
 extern void BumpPhysicalMemoryManager_pointer_print_static_1(void* address) {
   //BumpPhysicalMemoryManager_print_num_static_1((long) address) ;

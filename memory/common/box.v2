@@ -6,9 +6,23 @@ class Box<T> {
     this.ptr = ptr;
   }
 
-  new(ptr: &mut AllocationBlock, data: T) {
+  new(ptr: u64, size: u64, data: T) {
     this.ptr = ptr as &mut T;
 
-    // TODO: memcpy + sizeof
+    Unsafe.memory_copy(ptr, &data as u64, size);
+  }
+
+  new(ptr: u64, size: u64, data: &mut T) {
+    this.ptr = ptr as &mut T;
+
+    Unsafe.memory_copy(ptr, data as u64, size);
+  }
+
+  mut func get_mut() -> &mut T {
+    return ptr;
+  }
+
+  func get_ref() -> &T {
+    return ptr;
   }
 }

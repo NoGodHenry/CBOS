@@ -14,5 +14,9 @@ class PageTable {
   func get_page_entry(index: u32) -> &mut PageEntry {
     return &mut this.entries[index];
   }
+
+  func get_page_entry_readonly(index: u32) -> &PageEntry {
+    return &this.entries[index];
+  }
 }
 

@@ -6,4 +6,9 @@ class BumpVirtualMemoryManagerFactory impl VirtualMemoryManagerFactory {
     // TODO: replace with boxes
     return System.kmm.allocate(16) as &mut VirtualMemoryManager;
   }
+
+  virtual func create(pml4: &mut PML4) -> &mut VirtualMemoryManager {
+    // TODO: replace with boxes
+    return System.kmm.allocate(16) as &mut VirtualMemoryManager;
+  }
 }

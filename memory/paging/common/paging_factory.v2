@@ -4,4 +4,5 @@
 
 interface PagingFactory {
   virtual func create_table() -> Pair<&mut PML4, u64>;
+  virtual func create_table(physical_address: u64) -> Pair<&mut PML4, u64>;
 }

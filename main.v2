@@ -50,9 +50,11 @@ class System {
 
     logger.log_null_terminated("Test");
 
-    table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
+    paging_pair: Pair<&mut PML4, u64> = paging_factory.create_table();
 
-    table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
+    table_entry: &mut PageEntry = paging_pair.get_first().map_page(0x1000 as u64, 0x9000 as u64);
+
+    table_entry2: &mut PageEntry = paging_pair.get_first().map_page(0x1000 as u64, 45056 as u64);
 
 
     test1: &u8[] = (0x9003 as u64) as &u8[];

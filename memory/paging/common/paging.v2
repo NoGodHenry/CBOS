@@ -11,4 +11,10 @@ class Paging {
   static func page_align_down(in: u64) -> u64 {
     return in & (~(4095 as u64));
   }
+
+  static native func set_page_address(physical_address: u64) -> void;
+
+  static func set_page_address(paging_pair: Pair<&mut PML4, u64>) -> void {
+    return set_page_address(paging_pair.get_second());
+  }
 }

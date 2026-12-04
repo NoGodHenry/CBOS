@@ -1,0 +1,15 @@
+#import "context/common/context"
+#import "memory/vmm/bump/bump_vmm"
+
+class PagedCompositeContext impl Context {
+  pml4: PML4;
+  vmm: BumpVirtualMemoryManager; // TODO: Replace with value/inline interfaces
+
+  mut virtual func pml4_table() -> Pair<&mut PML4, u64> {
+
+  }
+
+  mut virtual func vmm() -> &mut VirtualMemoryManager {
+
+  }
+}
