@@ -1,0 +1,15 @@
+#import "memory/kmm/common/kmm"
+#import "main"
+
+// Very simple kernel memory allocator.
+// Inefficient! Wastes memory.
+class PhysicalProxyKernelMemoryManager impl KernelMemoryManager {
+
+  virtual func allocate(size: u64) -> u64 {
+    return System.pmm.alloc_aligned();
+  }
+
+  virtual func free(ptr: u64) -> void {
+    System.pmm.free(ptr);
+  }
+}

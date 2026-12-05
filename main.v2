@@ -1,3 +1,4 @@
+#import "context/paged_composite/paged_composite_context"
 #import "loader/common/loader"
 #import "loader/limine/kernel/src/limine_loader"
 #import "common/optional"
@@ -9,28 +10,36 @@
 #import "logger/direct_term/direct_term_logger"
 #import "memory/pmm/bump/bump_pmm"
 #import "memory/vmm/bump/bump_vmm"
+#import "memory/vmm/bump/bump_vmm_factory"
+#import "memory/kmm/common/kmm"
+#import "memory/kmm/pmm_proxy/pmm_proxy_kmm"
+#import "common/pair"
+#import "memory/paging/common/paging_factory"
+#import "memory/paging/pmm_paging/pmm_paging_factory"
 #import "memory/physical_map/common/physical_map"
 #import "memory/physical_map/hhdm/hhdm"
 
 class System {
   static loader: LimineLoader;
-  static paging: Paging;
   static font: SystemFont;
   static logger: DirectTerminalLogger;
   static graphics: TerminalGraphics;
   static pmm: BumpPhysicalMemoryManager;
-  static vmm: BumpVirtualMemoryManager;
+  static vmm_factory: BumpVirtualMemoryManagerFactory;
+  static paging_factory: PhysicalPagingFactory;
+  static kmm: KernelMemoryManager;
   static physical_map: HigherHalfDirectMap;
 
   static func init() -> void {
     loader = new LimineLoader();
-    paging = new Paging();
     font = new SystemFont();
     logger = new DirectTerminalLogger();
     graphics = new TerminalGraphics();
     pmm = new BumpPhysicalMemoryManager();
-    vmm = new BumpVirtualMemoryManager(4096*8);
+    kmm = new PhysicalProxyKernelMemoryManager();
+    paging_factory = new PhysicalPagingFactory();
     physical_map = new HigherHalfDirectMap();
+    vmm_factory = new BumpVirtualMemoryManagerFactory();
 
     loader.load();
   }
@@ -38,9 +47,7 @@ class System {
   static func post_init() -> void {
     physical_map.load();
     graphics.load();
-    paging.load();
     pmm.load();
-    vmm.load();
 
     count: u32 = 0;
 
@@ -50,11 +57,17 @@ class System {
 
     logger.log_null_terminated("Test");
 
-    table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
+    t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
+    paging_pair: Pair<&mut PML4, u64> = paging_factory.create();
 
-    table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
-
-
+    logger.log(System.loader.get_page_table() as u64);
+    logger.log(paging_pair.get_first() as u64);
+    logger.log(paging_pair.get_second() as u64);
+    logger.log(t as u64);
+    context: PagedCompositeContext = new PagedCompositeContext();
+    /*table_entry: &mut PageEntry = context.pml4_table().get_first().map_page(0x1000 as u64, 0x9000 as u64);
+    table_entry2: &mut PageEntry = context.pml4_table().get_first().map_page(0x1000 as u64, 45056 as u64);
+    Paging.set_page_address(context.pml4_table());
     test1: &u8[] = (0x9003 as u64) as &u8[];
     test2: &u8[] = (45059 as u64) as &u8[];
     test1[0] = 69;
@@ -64,7 +77,7 @@ class System {
 
     logger.log(test3[0] as i32);
 
-    logger.log(test2[0] as i32);
+    logger.log(test2[0] as i32);*/
   }
 
   static func panic(reason: &u8[]) -> void {

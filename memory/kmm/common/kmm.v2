@@ -1,0 +1,4 @@
+interface KernelMemoryManager {
+  virtual func allocate(size: u64) -> u64;
+  virtual func free(ptr: u64) -> void;
+}

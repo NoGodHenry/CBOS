@@ -1,0 +1,4 @@
+#import "context/common/context"
+interface ContextSwitch {
+  mut virtual func switch(context: &Context) -> void;
+}
