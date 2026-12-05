@@ -1,3 +1,4 @@
+#import "context/paged_composite/paged_composite_context"
 #import "loader/common/loader"
 #import "loader/limine/kernel/src/limine_loader"
 #import "common/optional"
@@ -63,9 +64,10 @@ class System {
     logger.log(paging_pair.get_first() as u64);
     logger.log(paging_pair.get_second() as u64);
     logger.log(t as u64);
-    table_entry: &mut PageEntry = paging_pair.get_first().map_page(0x1000 as u64, 0x9000 as u64);
-    table_entry2: &mut PageEntry = paging_pair.get_first().map_page(0x1000 as u64, 45056 as u64);
-    Paging.set_page_address(paging_pair);
+    context: PagedCompositeContext = new PagedCompositeContext();
+    /*table_entry: &mut PageEntry = context.pml4_table().get_first().map_page(0x1000 as u64, 0x9000 as u64);
+    table_entry2: &mut PageEntry = context.pml4_table().get_first().map_page(0x1000 as u64, 45056 as u64);
+    Paging.set_page_address(context.pml4_table());
     test1: &u8[] = (0x9003 as u64) as &u8[];
     test2: &u8[] = (45059 as u64) as &u8[];
     test1[0] = 69;
@@ -75,8 +77,7 @@ class System {
 
     logger.log(test3[0] as i32);
 
-    logger.log(test2[0] as i32);
-
+    logger.log(test2[0] as i32);*/
   }
 
   static func panic(reason: &u8[]) -> void {

@@ -1,3 +1,5 @@
+#import "context/common/context"
 interface ContextFactory {
-
+  // TODO: RETURN PASS BY VALUE with inline/value interfaces
+  virtual func create() -> &mut Context;
 }

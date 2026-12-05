@@ -1,11 +1,11 @@
 #import "memory/paging/common/page_entry"
 
 class PageTable {
-  entries: PageEntry[256];
+  entries: PageEntry[512];
 
   new() {
     i: u32 = 0;
-    while (i < 256) {
+    while (i < 512) {
       entries[i].flags = 0;
       i = i + 1;
     }

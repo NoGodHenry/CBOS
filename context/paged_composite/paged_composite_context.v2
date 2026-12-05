@@ -3,19 +3,25 @@
 #import "main"
 
 class PagedCompositeContext impl Context {
-  pml4: Pair<&mut PML4, u64>;
+  pml4: PML4;
+  pml4_physical: u64;
   vmm: BumpVirtualMemoryManager; // TODO: Replace with value/inline interfaces
 
   new() {
-    this.pml4 = System.paging_factory.create(
-      System.loader.get_page_table().get_physical_address(&pml4 as u64)
+    this.pml4_physical = System.loader.get_page_table()
+                      .get_physical_address((&pml4) as u64)
+                      .get_value();
+
+    System.paging_factory.create(
+      &this.pml4 as u64,
+      this.pml4_physical
     );
 
-    this.vmm = System.vmm_factory.create(&mut this.vmm as u64, this.pml4.get_first());
+    System.vmm_factory.create(&mut this.vmm as u64, &mut pml4);
   }
 
   mut virtual func pml4_table() -> Pair<&mut PML4, u64> {
-    return pml4;
+    return new Pair<&mut PML4, u64>(&mut pml4, pml4_physical);
   }
 
   mut virtual func vmm() -> &mut VirtualMemoryManager {
