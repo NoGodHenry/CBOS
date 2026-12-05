@@ -4,17 +4,17 @@
 
 class PhysicalPagingFactory impl PagingFactory {
 
-  virtual func create_table() -> Pair<&mut PML4, u64> {
+  virtual func create() -> Pair<&mut PML4, u64> {
     page_addr: u64 = System.pmm.alloc_aligned();
 
-    return create_table(page_addr);
+    return create(page_addr);
   }
 
-  virtual func create_table(physical_address: u64) -> Pair<&mut PML4, u64> {
+  virtual func create(physical_address: u64) -> Pair<&mut PML4, u64> {
     return new Pair<&mut PML4, u64>(
       new Box<PML4>(
         System.physical_map.physical_to_virtual(physical_address),
-        4096,
+        4096 as u64,
         System.loader.get_page_table()
       ).get_mut(),
       physical_address

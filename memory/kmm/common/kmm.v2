@@ -1,4 +1,4 @@
 interface KernelMemoryManager {
-  func allocate(size: u64) -> u64;
-  func free(ptr: u64) -> void;
+  virtual func allocate(size: u64) -> u64;
+  virtual func free(ptr: u64) -> void;
 }

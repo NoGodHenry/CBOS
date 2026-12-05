@@ -9,6 +9,12 @@
 #import "logger/direct_term/direct_term_logger"
 #import "memory/pmm/bump/bump_pmm"
 #import "memory/vmm/bump/bump_vmm"
+#import "memory/vmm/bump/bump_vmm_factory"
+#import "memory/kmm/common/kmm"
+#import "memory/kmm/pmm_proxy/pmm_proxy_kmm"
+#import "common/pair"
+#import "memory/paging/common/paging_factory"
+#import "memory/paging/pmm_paging/pmm_paging_factory"
 #import "memory/physical_map/common/physical_map"
 #import "memory/physical_map/hhdm/hhdm"
 
@@ -32,6 +38,7 @@ class System {
     kmm = new PhysicalProxyKernelMemoryManager();
     paging_factory = new PhysicalPagingFactory();
     physical_map = new HigherHalfDirectMap();
+    vmm_factory = new BumpVirtualMemoryManagerFactory();
 
     loader.load();
   }
@@ -39,7 +46,6 @@ class System {
   static func post_init() -> void {
     physical_map.load();
     graphics.load();
-    paging.load();
     pmm.load();
 
     count: u32 = 0;
@@ -50,13 +56,16 @@ class System {
 
     logger.log_null_terminated("Test");
 
-    paging_pair: Pair<&mut PML4, u64> = paging_factory.create_table();
+    t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
+    paging_pair: Pair<&mut PML4, u64> = paging_factory.create();
 
+    logger.log(System.loader.get_page_table() as u64);
+    logger.log(paging_pair.get_first() as u64);
+    logger.log(paging_pair.get_second() as u64);
+    logger.log(t as u64);
     table_entry: &mut PageEntry = paging_pair.get_first().map_page(0x1000 as u64, 0x9000 as u64);
-
     table_entry2: &mut PageEntry = paging_pair.get_first().map_page(0x1000 as u64, 45056 as u64);
-
-
+    Paging.set_page_address(paging_pair);
     test1: &u8[] = (0x9003 as u64) as &u8[];
     test2: &u8[] = (45059 as u64) as &u8[];
     test1[0] = 69;
@@ -68,12 +77,6 @@ class System {
 
     logger.log(test2[0] as i32);
 
-    block: &mut u8[] = System.vmm.allocate() as &mut u8[];
-    b: u32 = 0;
-    while (b < 300)  {
-      block[b] = 69;
-      b = b + 1;
-    }
   }
 
   static func panic(reason: &u8[]) -> void {

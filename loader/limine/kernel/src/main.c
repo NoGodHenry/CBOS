@@ -38,12 +38,12 @@ static void hcf(void) {
     }
 }
 
-void LimineLoader_static_load_static_0(void);
-void LimineLoader_post_init_static_0(void);
-void LimineLoader_set_static_framebuffer_static_3(void*, int, int);
-void LimineLoader_set_static_memory_map_static_2(void*, int);
-void LimineLoader_test_static_1(unsigned long);
-void SystemFont_populate_font_static_1(const char*);
+void LimineLoader_static_load_static_0_(void);
+void LimineLoader_post_init_static_0_(void);
+void LimineLoader_set_static_framebuffer_static_3_(void*, int, int);
+void LimineLoader_set_static_memory_map_static_2_(void*, int);
+void LimineLoader_test_static_1_(unsigned long);
+void SystemFont_populate_font_static_1_(const char*);
 
 extern const char fontdata_8x16[4096];
 
@@ -67,8 +67,12 @@ extern unsigned long LimineLoader_get_page_address_static_0() {
   return (cr3 & ~4095);
 }
 
-extern void Paging_flush_paging_static_1(void *page) {
+extern void PML4_flush_paging_static_1(void *page) {
 	__asm__ volatile ("invlpg (%0)" :: "r" (page) : "memory");
+}
+
+extern void Paging_set_page_address_static_1(void *addr) {
+  __asm__ volatile ("mov %0, %%cr3" :: "r"(addr) : "memory");
 }
 
 extern void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {
@@ -94,9 +98,9 @@ void kmain(void) {
         hcf();
     }
 
-    SystemFont_populate_font_static_1(fontdata_8x16);
+    SystemFont_populate_font_static_1_(fontdata_8x16);
 
-    LimineLoader_static_load_static_0();
+    LimineLoader_static_load_static_0_();
 
     for (uint64_t i = 0; i < framebuffer_request.response->framebuffer_count; i++) {
         struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[i];
@@ -105,15 +109,15 @@ void kmain(void) {
             hcf();
         }
 
-        LimineLoader_set_static_framebuffer_static_3(framebuffer->address, framebuffer->width, framebuffer->height);
+        LimineLoader_set_static_framebuffer_static_3_(framebuffer->address, framebuffer->width, framebuffer->height);
     }
 
     if (memmap_request.response->entry_count == 0)
       hcf();
 
-    LimineLoader_set_static_memory_map_static_2(memmap_request.response->entries, memmap_request.response->entry_count);
+    LimineLoader_set_static_memory_map_static_2_(memmap_request.response->entries, memmap_request.response->entry_count);
 
-    LimineLoader_post_init_static_0();
+    LimineLoader_post_init_static_0_();
 
     //LimineLoader_test_static_1(hhdm_request.response->offset);
     //LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);

@@ -6,12 +6,9 @@ class BumpVirtualMemoryManager impl VirtualMemoryManager {
   virtual_start_index: u64;
   pml4: &mut PML4;
 
-  new(start: u64)  {
-    virtual_start_index = Paging.page_align_up(start);
-  }
-
-  mut virtual func load() -> void {
-
+  new(start: u64, pml4: &mut PML4)  {
+    this.virtual_start_index = Paging.page_align_up(start);
+    this.pml4 = pml4;
   }
 
   // TODO: add safe guards

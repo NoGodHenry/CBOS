@@ -3,4 +3,5 @@
 
 interface VirtualMemoryManagerFactory {
   virtual func create(pml4: &mut PML4) -> &mut VirtualMemoryManager;
+  virtual func create(ptr: u64, pml4: &mut PML4) -> &mut VirtualMemoryManager;
 }

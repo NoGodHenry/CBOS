@@ -63,7 +63,7 @@ class PML4 extends PageTable {
     }
 
     return new Optional<&PageEntry>(
-      System.physical_map.physical_to_virtual(entry.physical_address()) as &PageTable
+      System.physical_map.physical_to_virtual(entry.physical_address()) as &PageEntry
     );
   }
 

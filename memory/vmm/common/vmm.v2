@@ -1,6 +1,6 @@
 #import "memory/vmm/common/virtual_allocation_block"
 
-interface VirtualMemoryManager extends Loadable {
+interface VirtualMemoryManager {
   virtual func allocate() -> &mut VirtualAllocationBlock;
 
   virtual func free(block: &mut VirtualAllocationBlock) -> void;
