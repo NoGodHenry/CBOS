@@ -1,7 +1,0 @@
-#import "context/common/context_factory"
-#import "main"
-
-class PagedCompositeContextFactory impl ContextFactory {
-  virtual func create() -> &mut Context {
-  }
-}

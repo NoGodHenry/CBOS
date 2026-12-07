@@ -71,8 +71,9 @@ extern void PML4_flush_paging_static_1(void *page) {
 	__asm__ volatile ("invlpg (%0)" :: "r" (page) : "memory");
 }
 
-extern void Paging_set_page_address_static_1(void *addr) {
-  __asm__ volatile ("mov %0, %%cr3" :: "r"(addr) : "memory");
+extern void Paging_set_page_address_static_1(unsigned long addr) {
+  unsigned long phys_addr = addr;
+  __asm__ volatile ("mov %0, %%cr3" :: "r"(phys_addr) : "memory");
 }
 
 extern void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {

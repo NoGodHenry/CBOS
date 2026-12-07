@@ -1,5 +1,6 @@
 #import "context/common/context"
+#import "memory/common/allocator"
+
 interface ContextFactory {
-  // TODO: RETURN PASS BY VALUE with inline/value interfaces
-  virtual func create() -> &mut Context;
+  virtual func create(allocator: &mut Allocator) -> Box<Context>;
 }
