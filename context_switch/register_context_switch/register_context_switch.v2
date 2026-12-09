@@ -1,0 +1,11 @@
+#import "context_switch/common/context_switch"
+#import "memory/paging/common/paging"
+
+class RegisterContextSwitch impl ContextSwitch {
+  mut virtual func switch(source: &mut ThreadContext, destination: &mut ThreadContext) -> void {
+    source.register_data().store();
+
+    destination.register_data().restore();
+    Paging.set_page_address(destination.address_space().pml4_table());
+  }
+}

@@ -1,0 +1,6 @@
+#import "thread/process_owned/process_owned_thread"
+#import "process/basic/basic_process_factory"
+
+interface ProcessFactory {
+  virtual func create() -> BasicProcess; // TODO: Replace with inline type
+}

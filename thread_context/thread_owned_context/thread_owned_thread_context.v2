@@ -1,0 +1,21 @@
+#import "thread_context/common/thread_context"
+#import "register_data/basic_register_data/basic_register_data"
+#import "main"
+
+class ThreadOwnedThreadContext impl ThreadContext {
+  register_data: BasicRegisterData; // TODO: replace with inline types
+  address_space: &mut AddressSpace;
+
+  new(register_data: BasicRegisterData, address_space: &mut AddressSpace) { // TODO: BasicRegisterData
+    this.register_data = register_data;
+    this.address_space = address_space;
+  }
+
+  virtual func register_data() -> &mut RegisterData {
+    return &mut register_data;
+  }
+
+  virtual func address_space() -> &mut AddressSpace {
+    return address_space;
+  }
+}

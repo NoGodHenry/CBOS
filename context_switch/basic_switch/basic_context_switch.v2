@@ -1,7 +1,0 @@
-#import "context_switch/common/context_switch"
-
-class BasicContextSwitch impl ContextSwitch {
-  mut virtual func switch(context: &Context) -> void {
-
-  }
-}

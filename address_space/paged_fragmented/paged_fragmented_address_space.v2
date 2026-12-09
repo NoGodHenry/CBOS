@@ -1,9 +1,10 @@
-#import "context/common/context"
+#import "address_space/common/address_space"
+#import "address_space/common/address_space"
 #import "memory/vmm/bump/bump_vmm"
 #import "main"
 
 // TODO
-class PagedFragmentedContext impl Context {
+class PagedFragmentedAddressSpace impl AddressSpace {
   pml4: Pair<&mut PML4, u64>;
   vmm: BumpVirtualMemoryManager; // TODO: Replace with value/inline interfaces
 

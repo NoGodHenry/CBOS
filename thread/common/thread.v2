@@ -1,0 +1,5 @@
+interface Thread {
+  mut virtual func stack_ptr() -> u64;
+  mut virtual func address_space() -> &mut AddressSpace;
+  mut virtual func context() -> &mut ThreadOwnedThreadContext; // TODO: Inline values
+}

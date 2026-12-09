@@ -1,0 +1,28 @@
+#import "process/common/process"
+#import "address_space/paged_fragmented/paged_fragmented_address_space"
+
+class BasicProcess impl Process {
+  address_space: AddressSpace;
+  threads: ArrayView<ProcessOwnedThread>; // TODO: Replace with inline values & make this a vector
+  thread_count: u32;
+
+  new(address_space: PagedFragmentedAddressSpace, threads: ArrayView<ProcessOwnedThread>) { // TODO: Replace with inline types
+   this.address_space = address_space;
+   this.threads = threads;
+   this.thread_count = 0;
+  }
+
+  // TODO: Add locking
+  mut virtual func add_thread(thread: ProcessOwnedThread) -> void {
+    this.threads.set(this.thread_count, thread);
+    this.thread_count = this.thread_count + 1;
+  }
+
+  mut virtual func address_space() -> &mut AddressSpace {
+    return &mut address_space;
+  }
+
+  mut virtual func thread_view() -> ArrayView<ProcessOwnedThread> { // TODO: Replace with inline values
+    return this.threads;
+  }
+}

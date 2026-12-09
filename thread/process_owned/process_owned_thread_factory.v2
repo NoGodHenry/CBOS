@@ -1,0 +1,11 @@
+#import "thread/process_owned/process_owned_thread"
+#import "address_space/common/address_space"
+
+class ProcessOwnedThreadFactory {
+  virtual func create(address_space: &mut AddressSpace) -> ProcessOwnedThread { // TODO: Replace with inline types
+    return new ProcessOwnedThread(
+       System.thread_context_factory.create(address_space),
+       address_space.vmm().allocate() as u64 // Stack
+    );
+  }
+}

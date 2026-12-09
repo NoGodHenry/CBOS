@@ -1,0 +1,16 @@
+#import "register_data/common/register_data"
+
+class BasicRegisterData impl RegisterData {
+  register_data: u8[140];
+
+  mut virtual func store() -> void {
+    store(&this.register_data);
+  }
+
+  mut virtual func restore() -> void {
+    restore(&this.register_data);
+  }
+
+  static native func store(old_data: &mut u8[]) -> void;
+  static native func restore(old_data: &mut u8[]) -> void;
+}

@@ -1,0 +1,8 @@
+#import "register_data/common/register_data"
+#import "register_data/common/registry_data_factory"
+
+class BasicRegisterDataFactory impl RegisterDataFactory {
+  virtual func create() -> BasicRegisterData {
+    return new BasicRegisterData();
+  }
+}

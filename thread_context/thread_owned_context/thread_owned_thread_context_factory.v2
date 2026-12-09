@@ -1,0 +1,12 @@
+#import "thread_context/thread_owned_context/thread_owned_thread_context"
+#import "address_space/common/address_space"
+#import "thread_context/common/thread_context_factory"
+
+class ThreadOwnedThreadContextFactory impl ThreadContextFactory {
+  virtual func create(address_space: &mut AddressSpace) -> ThreadOwnedThreadContext { // TODO: replace inline
+    return new ThreadOwnedThreadContext(
+      System.register_data_factory.create(),
+      address_space
+    );
+  }
+}

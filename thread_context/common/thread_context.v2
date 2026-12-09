@@ -1,0 +1,7 @@
+#import "register_data/common/register_data"
+#import "address_space/common/address_space"
+
+interface ThreadContext {
+  virtual func register_data() -> &mut RegisterData;
+  virtual func address_space() -> &mut AddressSpace;
+}

@@ -1,0 +1,5 @@
+#import "thread/process_owned/process_owned_thread"
+
+interface ThreadFactory {
+  virtual func create(address_space: &mut AddressSpace) -> ProcessOwnedThread; // TODO: Replace with inline types
+}
