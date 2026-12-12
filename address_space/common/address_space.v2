@@ -1,0 +1,8 @@
+#import "memory/paging/common/pml4"
+#import "memory/vmm/common/vmm"
+#import "common/pair"
+
+interface AddressSpace {
+  mut virtual func pml4_table() -> Pair<&mut PML4, u64>;
+  mut virtual func vmm() -> &mut VirtualMemoryManager;
+}

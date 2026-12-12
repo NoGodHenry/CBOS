@@ -1,0 +1,18 @@
+#import "interrupt/common/interrupt_table"
+
+class DefaultInterruptTable impl InterruptTable {
+  entries: InterruptTableEntry[256];
+
+  mut virtual func load() -> void {
+    i: u32 = 0;
+    while (i < 255) {
+      entries[i].clear();
+    }
+
+
+  }
+
+  mut virtual func set_entry(index: u64, entry: InterruptTableEntry) -> void {
+    entries[index] = entry;
+  }
+}

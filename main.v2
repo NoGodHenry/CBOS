@@ -9,28 +9,69 @@
 #import "logger/direct_term/direct_term_logger"
 #import "memory/pmm/bump/bump_pmm"
 #import "memory/vmm/bump/bump_vmm"
+#import "memory/vmm/bump/bump_vmm_factory"
+#import "memory/kmm/common/kmm"
+#import "memory/kmm/pmm_proxy/pmm_proxy_kmm"
+#import "common/pair"
+#import "memory/paging/common/paging_factory"
+#import "memory/paging/pmm_paging/pmm_paging_factory"
 #import "memory/physical_map/common/physical_map"
 #import "memory/physical_map/hhdm/hhdm"
+#import "address_space/common/address_space"
+#import "address_space/common/address_space_factory"
+#import "register_data/common/registry_data_factory"
+#import "register_data/basic_register_data/basic_register_data_factory"
+#import "process/basic/basic_process_factory"
+#import "process/basic/basic_process"
+#import "address_space/paged_fragmented/paged_fragmented_address_space"
+#import "address_space/paged_fragmented/paged_fragmented_address_space_factory"
+#import "address_space/common/address_space_factory"
+#import "address_space/common/address_space"
+#import "thread/process_owned/process_owned_thread_factory"
+#import "thread_context/common/thread_context"
+#import "thread_context/common/thread_context_factory"
+#import "thread_context/thread_owned_context/thread_owned_thread_context_factory"
+#import "context_switch/register_context_switch/register_context_switch"
+#import "context_switch/common/context_switch"
+#import "gdt/fixed_size/fixed_size_gdt"
 
+// TODO: Replace all with inline types
 class System {
   static loader: LimineLoader;
-  static paging: Paging;
   static font: SystemFont;
   static logger: DirectTerminalLogger;
   static graphics: TerminalGraphics;
   static pmm: BumpPhysicalMemoryManager;
-  static vmm: BumpVirtualMemoryManager;
+  static vmm_factory: BumpVirtualMemoryManagerFactory;
+  static paging_factory: PhysicalPagingFactory;
+  static kmm: KernelMemoryManager;
   static physical_map: HigherHalfDirectMap;
+  static address_space_factory: AddressSpaceFactory;
+  static register_data_factory: RegisterDataFactory;
+  static thread_factory: ProcessOwnedThreadFactory;
+  static thread_context_factory: ThreadOwnedThreadContextFactory;
+  static process_factory: BasicProcessFactory;
+  static context_switch: RegisterContextSwitch;
+  static gdt: FixedSizeGlobalDescriptorTable;
+  static gdtr: GlobalDescriptorTableRegistry;
 
   static func init() -> void {
     loader = new LimineLoader();
-    paging = new Paging();
     font = new SystemFont();
     logger = new DirectTerminalLogger();
     graphics = new TerminalGraphics();
     pmm = new BumpPhysicalMemoryManager();
-    vmm = new BumpVirtualMemoryManager(4096*8);
+    kmm = new PhysicalProxyKernelMemoryManager();
+    paging_factory = new PhysicalPagingFactory();
     physical_map = new HigherHalfDirectMap();
+    vmm_factory = new BumpVirtualMemoryManagerFactory();
+    address_space_factory = new PagedFragmentedAddressSpaceFactory();
+    register_data_factory = new BasicRegisterDataFactory();
+    thread_context_factory = new ThreadOwnedThreadContextFactory();
+    process_factory = new BasicProcessFactory();
+    context_switch = new RegisterContextSwitch();
+    gdtr = new GlobalDescriptorTableRegistry();
+    gdt = new FixedSizeGlobalDescriptorTable();
 
     loader.load();
   }
@@ -38,9 +79,9 @@ class System {
   static func post_init() -> void {
     physical_map.load();
     graphics.load();
-    paging.load();
     pmm.load();
-    vmm.load();
+    gdt.load();
+    gdtr.load();
 
     count: u32 = 0;
 
@@ -50,21 +91,63 @@ class System {
 
     logger.log_null_terminated("Test");
 
-    table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
+    t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
+    paging_pair: Pair<&mut PML4, u64> = paging_factory.create();
 
-    table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
+    GlobalDescriptorTableRegistry.set_gdtr(&System.gdtr);
 
+//    logger.log(System.loader.get_page_table() as u64);
+//    logger.log(paging_pair.get_first() as u64);
+//    logger.log(paging_pair.get_second() as u64);
+//    logger.log(t as u64);
+//    context: Box<Context> = System.context_factory.create(&mut System.kmm);
+//    logger.log(context.get_ref().pml4_table().get_first() as u64);
+//    logger.log(context.get_ref().pml4_table().get_second() as u64);
+//    logger.log(context.get_ref().vmm() as u64);
+//    logger.log(((context.get_ref().pml4_table().get_first() as u64) == (physical_map.physical_to_virtual(context.get_ref().pml4_table().get_second()))) as u64);
+//    logger.log(Paging.page_align_down(context.get_ref().pml4_table().get_second()));
+//    Paging.set_page_address(context.get_ref().pml4_table().get_second());
+//    table_entry: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page(0x1000 as u64, 0x9000 as u64);
+//    table_entry2: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page(0x1000 as u64, 45056 as u64);
+//    Paging.set_page_address(context.get_mut().pml4_table());
+//    test1: &u8[] = (0x9003 as u64) as &u8[];
+//    test2: &u8[] = (45059 as u64) as &u8[];
+//    test1[0] = 69;
+//    logger.log(test1[0] as i32);
+//
+//    test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
+//
+//    logger.log(test3[0] as i32);
+//
+//    logger.log(test2[0] as i32);
 
-    test1: &u8[] = (0x9003 as u64) as &u8[];
-    test2: &u8[] = (45059 as u64) as &u8[];
-    test1[0] = 69;
-    logger.log(test1[0] as i32);
+    process: BasicProcess = process_factory.create();
 
-    test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
+    blabla();
+  }
 
-    logger.log(test3[0] as i32);
+  static func blabla() -> void {
+   // context: Box<Context> = System.context_factory.create(&mut System.kmm);
+   // logger.log(context.get_ref().pml4_table().get_first() as u64);
+   // logger.log(context.get_ref().pml4_table().get_second() as u64);
+   // logger.log(context.get_ref().vmm() as u64);
+   // logger.log(((context.get_ref().pml4_table().get_first() as u64) == (physical_map.physical_to_virtual(context.get_ref().pml4_table().get_second()))) as u64);
+   // logger.log(Paging.page_align_down(context.get_ref().pml4_table().get_second()));
+   // Paging.set_page_address(context.get_ref().pml4_table().get_second());
+   // table_entry: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page(0x1000 as u64, 0x9000 as u64);
+   // table_entry2: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page((0x1000+4096) as u64, 45056 as u64);
+   // Paging.set_page_address(context.get_mut().pml4_table());
 
-    logger.log(test2[0] as i32);
+   // test1: &u8[] = (0x9003 as u64) as &u8[];
+   // test2: &u8[] = (45059 as u64) as &u8[];
+   // test1[0] = 69;
+   // logger.log(test1[0] as i32);
+
+   // test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
+
+   // logger.log(test3[0] as i32);
+
+   // logger.log(test2[0] as i32);
   }
 
   static func panic(reason: &u8[]) -> void {

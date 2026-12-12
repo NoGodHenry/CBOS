@@ -1,0 +1,4 @@
+interface RegisterData {
+  mut virtual func restore() -> void;
+  mut virtual func store() -> void;
+}

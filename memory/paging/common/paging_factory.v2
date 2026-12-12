@@ -1,0 +1,8 @@
+#import "memory/paging/common/paging"
+#import "memory/paging/common/pml4"
+#import "common/pair"
+
+interface PagingFactory {
+  virtual func create() -> Pair<&mut PML4, u64>;
+  virtual func create(virtual_address: u64, physical_address: u64) -> Pair<&mut PML4, u64>;
+}

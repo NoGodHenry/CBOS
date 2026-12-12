@@ -5,6 +5,6 @@
 interface Loader extends Loadable {
   mut virtual func get_framebuffer() -> &mut LoaderFramebuffer;
   mut virtual func get_memory_map() -> &mut MemoryMapTable;
-  mut virtual func get_page_table() -> &mut PageTable;
+  mut virtual func get_page_table() -> &mut PML4;
   virtual func halt() -> void;
 }

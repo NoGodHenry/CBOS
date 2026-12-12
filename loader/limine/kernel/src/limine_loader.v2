@@ -50,8 +50,8 @@ class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
     return &mut this.framebuffer;
   }
 
-  mut virtual func get_page_table() -> &mut PageTable {
-    return (get_page_address() + get_hhdm()) as &mut PageTable;
+  mut virtual func get_page_table() -> &mut PML4 {
+    return (get_page_address() + get_hhdm()) as &mut PML4;
   }
 
   virtual func get_hhdm_offset() -> u64 {

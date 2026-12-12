@@ -1,0 +1,7 @@
+#import "common/loadable"
+#import "gdt/common/gdt"
+#import "interrupt/common/interrupt_table_entry"
+
+interface InterruptTable extends Loadable {
+  mut virtual func set_entry(index: u64, entry: InterruptTableEntry) -> void;
+}

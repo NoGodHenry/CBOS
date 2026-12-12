@@ -1,0 +1,15 @@
+#import "main"
+#import "memory/common/allocator"
+#import "address_space/common/address_space_factory"
+#import "address_space/paged_fragmented/paged_fragmented_address_space"
+#import "address_space/common/address_space"
+
+class PagedFragmentedAddressSpaceFactory impl AddressSpaceFactory {
+  virtual func create() -> PagedFragmentedAddressSpace {
+    context: PagedFragmentedAddressSpace = new PagedFragmentedAddressSpace();
+
+    context.load();
+
+    return context;
+  }
+}

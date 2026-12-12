@@ -1,0 +1,24 @@
+#import "thread/common/thread"
+#import "thread_context/thread_owned_context/thread_owned_thread_context"
+
+class ProcessOwnedThread impl Thread {
+  context: ThreadOwnedThreadContext; // TODO: replace with inline values
+  stack_ptr: u64;
+
+  new(context: ThreadOwnedThreadContext, stack_ptr: u64) {
+    this.context = context;
+    this.stack_ptr = stack_ptr;
+  }
+
+  mut virtual func stack_ptr() -> u64 {
+    return stack_ptr;
+  }
+
+  mut virtual func address_space() -> &mut AddressSpace {
+    return this.context.address_space();
+  }
+
+  mut virtual func context() -> &mut ThreadOwnedThreadContext { // TODO: Inline values
+    return &mut this.context;
+  }
+}

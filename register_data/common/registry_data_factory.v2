@@ -1,0 +1,6 @@
+#import "register_data/common/register_data"
+#import "register_data/basic_register_data/basic_register_data"
+
+interface RegisterDataFactory {
+  virtual func create() -> BasicRegisterData; // TODO: Replace with inline types
+}

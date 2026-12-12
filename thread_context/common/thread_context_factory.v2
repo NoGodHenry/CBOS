@@ -1,0 +1,5 @@
+#import "thread_context/thread_owned_context/thread_owned_thread_context"
+
+interface ThreadContextFactory {
+  virtual func create(address_space: &mut AddressSpace) -> ThreadOwnedThreadContext; // TODO: replace inline
+}

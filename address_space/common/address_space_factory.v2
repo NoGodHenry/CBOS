@@ -1,0 +1,6 @@
+#import "address_space/common/address_space"
+#import "memory/common/allocator"
+
+interface AddressSpaceFactory {
+  virtual func create() -> PagedFragmentedAddressSpace; // TODO: Replace with inline types
+}

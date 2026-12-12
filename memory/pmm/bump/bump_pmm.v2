@@ -38,4 +38,8 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
   virtual func alloc_aligned() -> u64 {
     return pointer_alloc(4096 as u64);
   }
+
+  virtual func free(ptr: u64) -> void {
+
+  }
 }

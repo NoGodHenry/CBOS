@@ -1,0 +1,9 @@
+interface Allocator {
+  mut virtual func allocate(size: u64, alignment: u64) -> u64;
+
+  mut virtual func free(ptr: u64) -> void;
+
+  mut func allocate(size: u64) -> u64 {
+    return allocate(size, 1 as u64);
+  }
+}
