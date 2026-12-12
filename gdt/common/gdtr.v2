@@ -11,4 +11,11 @@ class GlobalDescriptorTableRegistry extends Loadable {
   }
 
   static native func set_gdtr(gdtr: &GlobalDescriptorTableRegistry) -> void;
+
+  // Does not preserve rax
+  static native func _set_registers(code_segment: u32, data_segment: u32) -> u32;
+
+  static func set_registers(code_segment: u32, data_segment: u32) -> void {
+    _set_registers(code_segment, data_segment);
+  }
 }

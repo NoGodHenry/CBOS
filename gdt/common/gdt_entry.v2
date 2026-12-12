@@ -5,6 +5,10 @@ class GlobalDescriptionTableEntry {
     this.low = 0;
   }
 
+  mut func set_raw(data: u64) -> void {
+    this.low = data;
+  }
+
   mut func set_field(offset: u32, width: u32, value: u64) -> void {
     one: u64 = 1;
     field_mask: u64 = (one << width) - one;

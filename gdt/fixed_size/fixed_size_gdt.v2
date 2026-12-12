@@ -4,7 +4,7 @@
 #import "main"
 
 class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
-  table: GlobalDescriptionTableEntry[5];
+  table: GlobalDescriptionTableEntry[7];
 
   mut virtual func load() -> void {
     table[0] = new GlobalDescriptionTableEntry();
@@ -14,6 +14,24 @@ class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
     table[2] = make_data_descriptor(0 as u64);
     table[3] = make_code_descriptor(3 as u64);
     table[4] = make_data_descriptor(3 as u64);
+
+    tss_base: u64 = System.tss.get_ptr();
+
+    table[5] = new GlobalDescriptionTableEntry();
+    table[5].clear();
+    table[5].base(tss_base & 0xffffffffL as u64);
+    table[5].limit(0x67 as u64);
+    table[5].segment_type(0x9 as u64);
+    table[5].code_data(false);
+    table[5].dpl(0 as u64);
+    table[5].present(true);
+    table[5].long_mode(false);
+    table[5].default_size(false);
+    table[5].granularity(false);
+
+    table[6] = new GlobalDescriptionTableEntry();
+    table[6].clear();
+    table[6].set_raw((tss_base >> 32) & 0xffffffffL as u64);
   }
 
   mut func make_code_descriptor(dpl: u64) -> GlobalDescriptionTableEntry {
@@ -28,6 +46,7 @@ class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
     entry.long_mode(true);
     entry.default_size(false);
     entry.granularity(true);
+
     return entry;
   }
 
@@ -43,18 +62,39 @@ class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
     entry.long_mode(false);
     entry.default_size(false);
     entry.granularity(true);
+
     return entry;
   }
 
   mut virtual func get_entry(id: u32) -> &mut GlobalDescriptionTableEntry {
-    if (id >= 5)
+    if (id >= 7)
       System.panic("Wrong gdt access!");
 
     return table[id];
   }
 
+  virtual func get_kernel_code_selector() -> u32 {
+    return GlobalDescriptorTable.get_selector(1, 0);
+  }
+
+  virtual func get_kernel_data_selector() -> u32 {
+    return GlobalDescriptorTable.get_selector(2, 0);
+  }
+
+  virtual func get_userspace_code_selector() -> u32 {
+    return GlobalDescriptorTable.get_selector(3, 3);
+  }
+
+  virtual func get_userspace_data_selector() -> u32 {
+    return GlobalDescriptorTable.get_selector(4, 3);
+  }
+
+  virtual func get_tss_selector() -> u32 {
+    return GlobalDescriptorTable.get_selector(5, 0);
+  }
+
   virtual func size() -> u32 {
-    return 5;
+    return 7;
   }
 
   virtual func internal_table_ptr() -> u64 {

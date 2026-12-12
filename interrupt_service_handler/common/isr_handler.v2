@@ -1,0 +1,10 @@
+#import "interrupt/common/interrupt_frame"
+#import "main"
+
+interface InterruptServiceHandler extends Loadable {
+  virtual func handle(frame: &InterruptFrame) -> void;
+
+  static native func handle_isr(frame: &InterruptFrame) -> void {
+    System.isr_handler.handle(frame);
+  }
+}

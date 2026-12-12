@@ -1,0 +1,23 @@
+#import "tss/common/tss"
+#import "context_switch/register_context_switch/register_context_switch"
+#import "main"
+
+class AllocateStackTaskStateSegment impl TaskStateSegment {
+  entry: TaskStateSegmentEntry;
+
+  new() {
+    this.entry = new TaskStateSegmentEntry();
+  }
+
+  mut virtual func load() -> void {
+    this.entry.rsp0(System.kmm.allocate(16384 as u64));
+  }
+
+  mut virtual func get_entry() -> &mut TaskStateSegmentEntry {
+    return &mut entry;
+  }
+
+  mut virtual func get_ptr() -> u64 {
+    return &entry as u64;
+  }
+}

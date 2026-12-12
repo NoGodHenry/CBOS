@@ -34,6 +34,8 @@
 #import "context_switch/register_context_switch/register_context_switch"
 #import "context_switch/common/context_switch"
 #import "gdt/fixed_size/fixed_size_gdt"
+#import "tss/allocate_stack/allocate_stack_tss"
+#import "interrupt_service_handler/printer_isr/printer_isr_handler"
 
 // TODO: Replace all with inline types
 class System {
@@ -54,6 +56,8 @@ class System {
   static context_switch: RegisterContextSwitch;
   static gdt: FixedSizeGlobalDescriptorTable;
   static gdtr: GlobalDescriptorTableRegistry;
+  static isr_handler: PrinterInterruptServiceHandler;
+  static tss: AllocateStackTaskStateSegment;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -72,6 +76,8 @@ class System {
     context_switch = new RegisterContextSwitch();
     gdtr = new GlobalDescriptorTableRegistry();
     gdt = new FixedSizeGlobalDescriptorTable();
+    isr_handler = new PrinterInterruptServiceHandler();
+    tss = new AllocateStackTaskStateSegment();
 
     loader.load();
   }
@@ -80,8 +86,11 @@ class System {
     physical_map.load();
     graphics.load();
     pmm.load();
+    tss.load();
     gdt.load();
     gdtr.load();
+
+    GlobalDescriptorTableRegistry.set_gdtr(&System.gdtr);
 
     count: u32 = 0;
 
@@ -94,7 +103,6 @@ class System {
     t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
     paging_pair: Pair<&mut PML4, u64> = paging_factory.create();
 
-    GlobalDescriptorTableRegistry.set_gdtr(&System.gdtr);
 
 //    logger.log(System.loader.get_page_table() as u64);
 //    logger.log(paging_pair.get_first() as u64);

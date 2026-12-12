@@ -1,0 +1,14 @@
+#import "tss/common/tss_entry"
+#import "common/loadable"
+
+interface TaskStateSegment extends Loadable {
+  mut virtual func get_entry() -> &mut TaskStateSegmentEntry;
+  mut virtual func get_ptr() -> u64;
+
+  // Does not preserve rax
+  static native func _set_tss(selector: u32) -> u32;
+
+  static func set_tss(selector: u32) -> void {
+    _set_tss(selector);
+  }
+}

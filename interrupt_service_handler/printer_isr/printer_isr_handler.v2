@@ -1,0 +1,13 @@
+#import "interrupt_service_handler/common/isr_handler"
+
+class PrinterInterruptServiceHandler impl InterruptServiceHandler {
+
+  mut virtual func load() -> void {
+
+  }
+
+  virtual func handle(frame: &InterruptFrame) -> void {
+    System.logger.log_null_terminated("ISR:");
+    System.logger.log(frame.exception);
+  }
+}
