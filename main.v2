@@ -33,7 +33,9 @@
 #import "thread_context/thread_owned_context/thread_owned_thread_context_factory"
 #import "context_switch/register_context_switch/register_context_switch"
 #import "context_switch/common/context_switch"
+#import "gdt/fixed_size/fixed_size_gdt"
 
+// TODO: Replace all with inline types
 class System {
   static loader: LimineLoader;
   static font: SystemFont;
@@ -50,6 +52,8 @@ class System {
   static thread_context_factory: ThreadOwnedThreadContextFactory;
   static process_factory: BasicProcessFactory;
   static context_switch: RegisterContextSwitch;
+  static gdt: FixedSizeGlobalDescriptorTable;
+  static gdtr: GlobalDescriptorTableRegistry;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -66,6 +70,8 @@ class System {
     thread_context_factory = new ThreadOwnedThreadContextFactory();
     process_factory = new BasicProcessFactory();
     context_switch = new RegisterContextSwitch();
+    gdtr = new GlobalDescriptorTableRegistry();
+    gdt = new FixedSizeGlobalDescriptorTable();
 
     loader.load();
   }
@@ -74,6 +80,8 @@ class System {
     physical_map.load();
     graphics.load();
     pmm.load();
+    gdt.load();
+    gdtr.load();
 
     count: u32 = 0;
 
@@ -85,6 +93,8 @@ class System {
 
     t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
     paging_pair: Pair<&mut PML4, u64> = paging_factory.create();
+
+    GlobalDescriptorTableRegistry.set_gdtr(&System.gdtr);
 
 //    logger.log(System.loader.get_page_table() as u64);
 //    logger.log(paging_pair.get_first() as u64);

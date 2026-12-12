@@ -1,0 +1,14 @@
+#import "gdt/common/gdt"
+#import "common/loadable"
+
+class GlobalDescriptorTableRegistry extends Loadable {
+  pointer: u64;
+  limit: u16;
+
+  mut virtual func load() -> void {
+    this.pointer = System.gdt.internal_table_ptr();
+    this.limit = (System.gdt.size() * 8 - 1) as u16;
+  }
+
+  static native func set_gdtr(gdtr: &GlobalDescriptorTableRegistry) -> void;
+}

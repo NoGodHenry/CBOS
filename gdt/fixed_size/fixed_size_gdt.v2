@@ -1,0 +1,63 @@
+#import "gdt/common/gdt"
+#import "gdt/common/gdt_entry"
+#import "gdt/common/gdtr"
+#import "main"
+
+class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
+  table: GlobalDescriptionTableEntry[5];
+
+  mut virtual func load() -> void {
+    table[0] = new GlobalDescriptionTableEntry();
+    table[0].clear();
+
+    table[1] = make_code_descriptor(0 as u64);
+    table[2] = make_data_descriptor(0 as u64);
+    table[3] = make_code_descriptor(3 as u64);
+    table[4] = make_data_descriptor(3 as u64);
+  }
+
+  mut func make_code_descriptor(dpl: u64) -> GlobalDescriptionTableEntry {
+    entry: GlobalDescriptionTableEntry = new GlobalDescriptionTableEntry();
+    entry.clear();
+    entry.base(0 as u64);
+    entry.limit(0xfffff as u64);
+    entry.segment_type(0xA as u64);
+    entry.code_data(true);
+    entry.dpl(dpl);
+    entry.present(true);
+    entry.long_mode(true);
+    entry.default_size(false);
+    entry.granularity(true);
+    return entry;
+  }
+
+  mut func make_data_descriptor(dpl: u64) -> GlobalDescriptionTableEntry {
+    entry: GlobalDescriptionTableEntry = new GlobalDescriptionTableEntry();
+    entry.clear();
+    entry.base(0 as u64);
+    entry.limit(0xfffff as u64);
+    entry.segment_type(0x2 as u64);
+    entry.code_data(true);
+    entry.dpl(dpl);
+    entry.present(true);
+    entry.long_mode(false);
+    entry.default_size(false);
+    entry.granularity(true);
+    return entry;
+  }
+
+  mut virtual func get_entry(id: u32) -> &mut GlobalDescriptionTableEntry {
+    if (id >= 5)
+      System.panic("Wrong gdt access!");
+
+    return table[id];
+  }
+
+  virtual func size() -> u32 {
+    return 5;
+  }
+
+  virtual func internal_table_ptr() -> u64 {
+    return &this.table as u64;
+  }
+}

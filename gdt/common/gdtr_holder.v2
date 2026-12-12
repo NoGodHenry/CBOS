@@ -1,0 +1,8 @@
+#import "gdt/common/gdtr"
+class GlobalDescriptorTableRegistryHolder {
+  registry: GlobalDescriptorTableRegistry;
+
+  new(registry: GlobalDescriptorTableRegistry) {
+    this.registry = registry;
+  }
+}
