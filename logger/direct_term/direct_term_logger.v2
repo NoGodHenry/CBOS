@@ -2,9 +2,42 @@
 #import "common/string"
 
 class DirectTerminalLogger impl Logger {
+
   virtual func log(str: String) -> void {
-    System.graphics.get_terminal().append(str);
-    System.graphics.get_terminal().new_line();
+    state: u64 = System.cpu.save_and_disable_interrupts();
+
+    terminal: &mut TerminalLike = System.graphics.get_terminal();
+    terminal.append(str);
+    terminal.new_line();
+
+    System.cpu.restore_interrupts(state);
+  }
+
+  virtual func log_hex(label: &u8[], value: u64) -> void {
+    state: u64 = this.cpu.save_and_disable_interrupts();
+
+    digits: u8[16] = new u8[16]();
+    index: u32 = 0;
+    while (index < 16) {
+      shift: u64 = (15 - index) * 4;
+      nibble: u64 = (value >> shift) & 15;
+
+      if (nibble < 10) {
+        digits[index] = nibble + 48;
+      } else {
+        digits[index] = nibble + 87;
+      }
+
+      index = index + 1;
+    }
+
+    terminal: &mut TerminalLike = System.graphics.get_terminal();
+    terminal.append(String.from_null_terminated(label));
+    terminal.append(String.from_null_terminated("0x"));
+    terminal.append(String.from(&digits, 16));
+    terminal.new_line();
+
+    System.cpu.restore_interrupts(state);
   }
 
   virtual func log(number: u64) -> void {
@@ -67,4 +100,5 @@ class DirectTerminalLogger impl Logger {
 
     log(&buffer, count);
   }
+
 }

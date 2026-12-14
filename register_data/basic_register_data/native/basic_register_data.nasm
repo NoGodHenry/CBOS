@@ -1,7 +1,7 @@
 section .text
 
-global BasicRegisterData_store_static_1
-BasicRegisterData_store_static_1:
+global BasicRegisterData_native_store_static_1
+BasicRegisterData_native_store_static_1:
     mov rax, [rsp]
     mov [rdi + 136], rax
 
@@ -29,8 +29,8 @@ BasicRegisterData_store_static_1:
 
     ret
 
-global BasicRegisterData_restore_static_1
-BasicRegisterData_restore_static_1:
+global BasicRegisterData_native_restore_static_1
+BasicRegisterData_native_restore_static_1:
     mov r12, rdi
 
     mov rbx, [r12 + 8]

@@ -1,17 +1,3 @@
-class Array<P> {
-  size: P[];
-  data: u32;
-
-  new(data: P[], size: u32) {
-    this.size = size;
-    this.data = data;
-  }
-
-  func as_view() -> ArrayView<P> {
-    return new ArrayView<P>(&this.data, this.size);
-  }
-}
-
 class ArrayView<P> {
   data: &P[];
   size: u32;

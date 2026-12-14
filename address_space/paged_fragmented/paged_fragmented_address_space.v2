@@ -3,10 +3,9 @@
 #import "memory/vmm/bump/bump_vmm"
 #import "main"
 
-// TODO
 class PagedFragmentedAddressSpace impl AddressSpace {
   pml4: Pair<&mut PML4, u64>;
-  vmm: BumpVirtualMemoryManager; // TODO: Replace with value/inline interfaces
+  vmm: VirtualMemoryManager;
 
   mut func load() -> void {
     this.pml4 = System.paging_factory.create();
@@ -20,5 +19,13 @@ class PagedFragmentedAddressSpace impl AddressSpace {
 
   mut virtual func vmm() -> &mut VirtualMemoryManager {
     return &mut this.vmm;
+  }
+
+  virtual func stack_base() -> u64 {
+
+  }
+
+  virtual func stack_top() -> u64 {
+
   }
 }

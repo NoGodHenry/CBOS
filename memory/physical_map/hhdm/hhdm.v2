@@ -11,4 +11,12 @@ class HigherHalfDirectMap impl PhysicalMap {
   virtual func physical_to_virtual(physical_pointer: u64) -> u64 {
     return loader.get_hhdm_offset() + physical_pointer;
   }
+
+  virtual func virtual_to_physical(virtual_pointer: u64) -> Optional<u64> {
+    if (virtual_pointer < loader.get_hhdm_offset()) {
+      Panic.panic("Outside of mappable range");
+    }
+
+    return virtual_pointer - loader.get_hhdm_offset();
+  }
 }

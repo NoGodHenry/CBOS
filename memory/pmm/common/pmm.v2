@@ -2,7 +2,7 @@
 #import "memory/pmm/common/allocation_block"
 #import "main"
 
-interface PhysicalMemoryManager {
+inline interface PhysicalMemoryManager {
   virtual func alloc_aligned() -> u64;
   virtual func free(ptr: u64) -> void;
 }

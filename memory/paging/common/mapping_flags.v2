@@ -1,0 +1,11 @@
+class MappingFlags {
+  writable: bool;
+  user: bool;
+  executable: bool;
+
+  new(writable: bool, user: bool, executable: bool) {
+    this.writable = writable;
+    this.user = user;
+    this.executable = executable;
+  }
+}

@@ -2,10 +2,11 @@
 #import "thread_context/thread_owned_context/thread_owned_thread_context"
 
 class ProcessOwnedThread impl Thread {
-  context: ThreadOwnedThreadContext; // TODO: replace with inline values
+  context: ThreadContext;
+  address_space: &mut AddressSpace;
   stack_ptr: u64;
 
-  new(context: ThreadOwnedThreadContext, stack_ptr: u64) {
+  new(context: ThreadContext, address_space: &mut AddressSpace, stack_ptr: u64) {
     this.context = context;
     this.stack_ptr = stack_ptr;
   }
@@ -15,10 +16,10 @@ class ProcessOwnedThread impl Thread {
   }
 
   mut virtual func address_space() -> &mut AddressSpace {
-    return this.context.address_space();
+    return address_space;
   }
 
-  mut virtual func context() -> &mut ThreadOwnedThreadContext { // TODO: Inline values
+  mut virtual func context() -> &mut ThreadContext {
     return &mut this.context;
   }
 }

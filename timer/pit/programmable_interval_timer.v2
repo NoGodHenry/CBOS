@@ -1,0 +1,59 @@
+#import "timer/common/timer"
+#import "timer/common/tick_listener"
+#import "interrupt_service_handler/common/isr_handler"
+#import "interrupt_service_handler/common/interrupt_router"
+#import "interrupt/common/interrupt_controller"
+#import "interrupt/common/interrupt_frame"
+#import "cpu/common/port_io"
+
+class ProgrammableIntervalTimer impl Timer, InterruptServiceHandler {
+  hz: u32;
+  tick_count: u64;
+  listener: &mut TickListener;
+  has_listener: bool;
+
+  new(hz: u32) {
+    this.hz = hz;
+    this.tick_count = 0 as u64;
+    this.has_listener = false;
+  }
+
+  static func base_frequency() -> u32 {
+    return 1193182;
+  }
+
+  mut virtual func load() -> void {
+    divisor: u32 = ProgrammableIntervalTimer.base_frequency() / this.hz;
+    low: u32 = divisor & 0xFF;
+    high: u32 = (divisor >> 8) & 0xFF;
+
+    System.ports.write8(0x43 as u16, 0x34 as u8);
+    System.ports.write8(0x40 as u16, low as u8);
+    System.ports.write8(0x40 as u16, high as u8);
+
+    System.router.register(System.controller.vector_for(0), this);
+    System.controller.unmask(0);
+  }
+
+  virtual func frequency() -> u32 {
+    return this.hz;
+  }
+
+  virtual func ticks() -> u64 {
+    return this.tick_count;
+  }
+
+  mut virtual func set_listener(listener: &mut TickListener) -> void {
+    this.listener = listener;
+    this.has_listener = true;
+  }
+
+  mut virtual func handle(frame: &mut InterruptFrame) -> void {
+    this.tick_count = this.tick_count + 1 as u64;
+    System.controller.end_of_interrupt(0);
+
+    if (this.has_listener) {
+      this.listener.on_tick(this.tick_count);
+    }
+  }
+}

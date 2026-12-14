@@ -5,11 +5,12 @@
 // Inefficient! Wastes memory.
 class PhysicalProxyKernelMemoryManager impl KernelMemoryManager {
 
+  // TODO: Support for continuous page allocation
   mut virtual func allocate(size: u64, alignment: u64) -> u64 {
     return System.physical_map.physical_to_virtual(System.pmm.alloc_aligned());
   }
 
   mut virtual func free(ptr: u64) -> void {
-    System.pmm.free(System.loader.get_page_table().get_physical_address(ptr).get_value());
+    System.pmm.free(System.physical_map.virtual_to_physical(ptr).get_value());
   }
 }

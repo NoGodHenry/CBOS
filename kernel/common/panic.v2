@@ -1,0 +1,20 @@
+#import "kernel/common/panic_handler"
+#import "common/string"
+
+class Panic {
+  static handler: &mut PanicHandler;
+  static installed: bool;
+
+  static func install(handler: &mut PanicHandler) -> void {
+    Panic.handler = handler;
+    Panic.installed = true;
+  }
+
+  static func panic(reason: &u8[]) -> void {
+    if (Panic.installed) {
+      Panic.handler.panic(String.from_null_terminated(reason));
+    }
+
+    while (true) {}
+  }
+}

@@ -2,6 +2,6 @@
 #import "gdt/common/gdt"
 #import "interrupt/common/interrupt_table_entry"
 
-interface InterruptTable extends Loadable {
-  mut virtual func get_selector(index: u64) -> u64;
+inline interface InterruptTable extends Loadable {
+  mut virtual func set_user_callable(vector: u32, callable: bool) -> void;
 }

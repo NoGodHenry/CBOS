@@ -1,0 +1,166 @@
+#import "kernel/common/panic"
+#import "cpu/common/cpu"
+#import "common/unsafe"
+#import "memory/paging/common/pages"
+#import "memory/paging/common/page_mapper"
+#import "memory/paging/common/page_table"
+#import "memory/paging/common/page_entry"
+#import "memory/physical_map/common/physical_map"
+#import "memory/pmm/common/pmm"
+
+class FourLevelPaging impl PageMapper {
+  root: u64;
+
+  new() {
+    this.root = 0;
+  }
+
+  mut virtual func load() -> void {
+    this.root = FourLevelPaging.read_root() & 0x000FFFFFFFFFF000L;
+
+    pml4: &mut PageTable = this.table_at(this.root);
+
+    index: u32 = FourLevelPaging.first_kernel_index();
+
+    while (index < 512) {
+      entry: &mut PageEntry = pml4.get_page_entry(index);
+      if (!entry.present()) {
+        this.create_table(entry, false);
+      }
+      index = index + 1;
+    }
+  }
+
+  mut virtual func map(root: u64, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void {
+    state: u64 = this.cpu.save_and_disable_interrupts();
+    this.map_unguarded(root, virtual_address, physical_address, flags);
+    this.cpu.restore_interrupts(state);
+  }
+
+  mut func map_unguarded(root: u64, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void {
+    pml4_index: u32 = ((virtual_address >> 39) & 0x1FF) as u32;
+    pdp_index: u32 = ((virtual_address >> 30) & 0x1FF) as u32;
+    pd_index: u32 = ((virtual_address >> 21) & 0x1FF) as u32;
+    pt_index: u32 = ((virtual_address >> 12) & 0x1FF) as u32;
+
+    pml4: &mut PageTable = this.table_at(root);
+    pdp_table: &mut PageTable = this.descend(pml4, pml4_index, flags.user);
+    pd_table: &mut PageTable = this.descend(pdp_table, pdp_index, flags.user);
+    pt_table: &mut PageTable = this.descend(pd_table, pd_index, flags.user);
+
+    leaf: &mut PageEntry = pt_table.get_page_entry(pt_index);
+    leaf.flags = 0;
+    leaf.physical_address(physical_address);
+    leaf.writable(flags.writable);
+    leaf.user_accessible(flags.user);
+    leaf.no_execute(!flags.executable);
+    leaf.present(true);
+
+    if (root == this.active_root()) {
+      FourLevelPaging.invalidate(virtual_address);
+    }
+  }
+
+  virtual func activate(root: u64) -> void {
+    FourLevelPaging.write_root(root);
+  }
+
+  virtual func active_root() -> u64 {
+    return FourLevelPaging.read_root() & 0x000FFFFFFFFFF000L;
+  }
+
+  virtual func is_user_range_mapped(root: u64, address: u64, length: u64) -> bool {
+    if (length == 0L) {
+      return true;
+    }
+
+    last: u64 = address + length - 1L;
+    if (last < address) {
+      return false;
+    }
+
+    mask: u64 = 0xFFFL;
+    mask = ~mask;
+    page: u64 = address & mask;
+    last_page: u64 = last & mask;
+
+    while (true) {
+      if (!this.is_user_page_mapped(root, page)) {
+        return false;
+      }
+
+      if (page >= last_page) {
+        return true;
+      }
+
+      page = page + 4096L;
+    }
+
+    return true;
+  }
+
+  func is_user_page_mapped(root: u64, virtual_address: u64) -> bool {
+    table: &mut PageTable = this.table_at(root);
+    shift: u32 = 39;
+    level: u32 = 0;
+
+    while (level < 4) {
+      index: u32 = ((virtual_address >> shift) & 0x1FF) as u32;
+      entry: &mut PageEntry = table.get_page_entry(index);
+
+      if (!entry.present() || !entry.user_accessible()) {
+        return false;
+      }
+
+      if (level == 3) {
+        return true;
+      }
+
+      if (entry.huge_page()) {
+        return false;
+      }
+
+      table = this.table_at(entry.physical_address());
+      shift = shift - 9;
+      level = level + 1;
+    }
+
+    return false;
+  }
+
+  func table_at(physical_address: u64) -> &mut PageTable {
+    return this.physical_map.physical_to_virtual(physical_address) as &mut PageTable;
+  }
+
+  mut func descend(table: &mut PageTable, index: u32, user: bool) -> &mut PageTable {
+    entry: &mut PageEntry = table.get_page_entry(index);
+
+    if (!entry.present()) {
+      this.create_table(entry, user);
+    } else {
+      if (entry.huge_page()) {
+        Panic.panic("Paging: huge page in walked table");
+      }
+      if (user) {
+        entry.user_accessible(true);
+      }
+    }
+
+    return this.table_at(entry.physical_address());
+  }
+
+  mut func create_table(entry: &mut PageEntry, user: bool) -> void {
+    physical_address: u64 = this.pmm.alloc_aligned();
+    Unsafe.memory_set(this.physical_map.physical_to_virtual(physical_address), 0 as u8, 4096L);
+
+    entry.flags = 0;
+    entry.physical_address(physical_address);
+    entry.writable(true);
+    entry.user_accessible(user);
+    entry.present(true);
+  }
+
+  static native func read_root() -> u64;
+  static native func write_root(root: u64) -> void;
+  static native func invalidate(virtual_address: u64) -> void;
+}

@@ -1,7 +1,7 @@
 #import "tss/common/tss_entry"
 #import "common/loadable"
 
-interface TaskStateSegment extends Loadable {
+inline interface TaskStateSegment extends Loadable {
   mut virtual func get_entry() -> &mut TaskStateSegmentEntry;
   mut virtual func get_ptr() -> u64;
 

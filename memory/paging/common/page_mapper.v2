@@ -1,0 +1,13 @@
+#import "common/loadable"
+#import "memory/paging/common/mapping_flags"
+
+inline interface PageMapper extends Loadable {
+  virtual func kernel_root() -> u64;
+
+  mut virtual func map(root: u64, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void;
+
+  virtual func activate(root: u64) -> void;
+  virtual func active_root() -> u64;
+
+  virtual func is_user_range_mapped(root: u64, address: u64, length: u64) -> bool;
+}

@@ -1,18 +1,62 @@
 #import "interrupt/common/interrupt_table"
+#import "main"
 
 class DefaultInterruptTable impl InterruptTable {
   entries: InterruptTableEntry[256];
+  present: bool[256]; // TODO: Possibly unnecessary
+
+  new() {
+    i: u32 = 0;
+    while (i < 256) {
+      present[i] = false;
+    }
+  }
 
   mut virtual func load() -> void {
-    i: u32 = 0;
-    while (i < 255) {
-      entries[i].clear();
+    vector: u32 = 0;
+    while (vector < 256) {
+      this.write_gate(vector);
+      vector = vector + 1;
     }
 
-
+    base: u64 = (&mut this.entries) as u64;
+    DefaultInterruptTable.load(base, DefaultInterruptTable.limit());
   }
 
-  mut virtual func set_entry(index: u64, entry: InterruptTableEntry) -> void {
-    entries[index] = entry;
+  mut virtual func set_user_callable(vector: u32, callable: bool) -> void {
+    if (vector >= 256) {
+      return;
+    }
+
+    this.present[vector] = callable;
+    this.write_gate(vector);
   }
+
+  mut func write_gate(vector: u32) -> void {
+    type_attributes: u64 = DefaultInterruptTable.kernel_gate();
+    if (this.present[vector]) {
+      type_attributes = DefaultInterruptTable.user_gate();
+    }
+
+    this.entries[vector].clear();
+    this.entries[vector].offset(DefaultInterruptTable.stub_address(vector as u64));
+    this.entries[vector].selector(System.gdt.get_kernel_code_selector() as u64);
+    this.entries[vector].ist(0L);
+    this.entries[vector].type_attributes(type_attributes);
+  }
+
+  static func kernel_gate() -> u64 {
+    return 0x8EL;
+  }
+
+  static func user_gate() -> u64 {
+    return 0xEEL;
+  }
+
+  static func limit() -> u64 {
+    return 4095L;
+  }
+
+  static native func stub_address(vector: u64) -> u64;
+  static native func load(base: u64, limit: u64) -> void;
 }

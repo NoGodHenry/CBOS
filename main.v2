@@ -36,6 +36,8 @@
 #import "gdt/fixed_size/fixed_size_gdt"
 #import "tss/allocate_stack/allocate_stack_tss"
 #import "interrupt_service_handler/printer_isr/printer_isr_handler"
+#import "cpu/common/cpu"
+#import "cpu/x86_64/x86_64_cpu"
 
 // TODO: Replace all with inline types
 class System {
@@ -54,10 +56,12 @@ class System {
   static thread_context_factory: ThreadOwnedThreadContextFactory;
   static process_factory: BasicProcessFactory;
   static context_switch: RegisterContextSwitch;
-  static gdt: FixedSizeGlobalDescriptorTable;
+  static gdt: GlobalDescriptorTable;
   static gdtr: GlobalDescriptorTableRegistry;
-  static isr_handler: PrinterInterruptServiceHandler;
-  static tss: AllocateStackTaskStateSegment;
+  static isr_handler: InterruptServiceHandler;
+  static tss: TaskStateSegment;
+  static cpu: Cpu;
+  static page_mapper: PageMapper;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -78,6 +82,8 @@ class System {
     gdt = new FixedSizeGlobalDescriptorTable();
     isr_handler = new PrinterInterruptServiceHandler();
     tss = new AllocateStackTaskStateSegment();
+    cpu = new X86Cpu();
+    page_mapper = new FourLevelPaging();
 
     loader.load();
   }

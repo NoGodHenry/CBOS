@@ -1,12 +1,13 @@
-#import "thread/process_owned/process_owned_thread"
+#import "thread/common/thread"
+#import "address_space/common/address_space"
+#import "address_space/common/address_space_factory"
 #import "process/basic/basic_process"
 #import "process/common/process_factory"
 
 class BasicProcessFactory impl ProcessFactory {
-  virtual func create() -> BasicProcess { // TODO: Replace with inline type
+  virtual func create() -> Process {
     return new BasicProcess(
-      System.address_space_factory.create(),
-      System.kmm.allocate(1024 as u64) as ArrayView<ProcessOwnedThread> // TODO: kmm sizeof
+      System.address_space_factory.create()
     );
   }
 }

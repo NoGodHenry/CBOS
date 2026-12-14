@@ -1,6 +1,6 @@
 #import "gdt/common/gdt_entry"
 
-interface GlobalDescriptorTable extends Loadable {
+inline interface GlobalDescriptorTable extends Loadable {
   mut virtual func get_entry(id: u32) -> &mut GlobalDescriptionTableEntry;
   virtual func size() -> u32;
   virtual func internal_table_ptr() -> u64;

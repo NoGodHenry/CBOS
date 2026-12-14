@@ -1,0 +1,3 @@
+interface TickListener {
+  mut virtual func on_tick(ticks: u64) -> void;
+}

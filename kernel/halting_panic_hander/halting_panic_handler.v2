@@ -1,0 +1,30 @@
+#import "kernel/common/panic_handler"
+#import "logger/common/logger"
+#import "cpu/common/cpu"
+#import "common/string"
+#import "main"
+
+class HaltingPanicHandler impl PanicHandler {
+
+  virtual func panic(reason: String) -> void {
+    System.cpu.disable_interrupts();
+
+    buffer: u8[256] = new u8[256]();
+    prefix: &u8[] = "PANIC: ";
+    count: u32 = 0;
+    while (prefix[count] != 0) {
+      buffer[count] = prefix[count];
+      count = count + 1;
+    }
+
+    index: u32 = 0;
+    while (index < reason.size && count < 255) {
+      buffer[count] = reason.data[index];
+      count = count + 1;
+      index = index + 1;
+    }
+
+    System.logger.log(&buffer, count);
+    System.cpu.halt();
+  }
+}
