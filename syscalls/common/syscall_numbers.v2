@@ -1,0 +1,15 @@
+class SyscallNumbers {
+  static func exit() -> u64 { return 0L; }
+  static func write() -> u64 { return 1L; }
+  static func read() -> u64 { return 2L; }
+  static func open() -> u64 { return 3L; }
+  static func close() -> u64 { return 4L; }
+  static func yield_now() -> u64 { return 5L; }
+  static func sleep() -> u64 { return 6L; }
+  static func get_pid() -> u64 { return 7L; }
+
+  static func error() -> u64 {
+    zero: u64 = 0L;
+    return ~zero;
+  }
+}

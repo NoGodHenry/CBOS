@@ -1,0 +1,3 @@
+inline interface CallerMemory {
+  virtual func is_accessible(address: u64, length: u64) -> bool;
+}

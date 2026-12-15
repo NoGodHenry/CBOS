@@ -45,6 +45,13 @@
 #import "memory/paging/four_level/four_level_paging"
 #import "cpu/x86_64/x86_64_port_io"
 #import "interrupt/default/default_interrupt_table"
+#import "syscalls/fixed_table/fixed_table_syscall_dispatcher"
+#import "syscalls/common/syscall_transport"
+#import "syscalls/common/syscall_dispatcher"
+#import "syscalls/common/caller_memory"
+#import "syscalls/fixed_table/fixed_table_syscall_dispatcher"
+#import "syscalls/interrupt_transport/interrupt_syscall_transport"
+#import "syscalls/paged_caller_memory/paged_caller_memory"
 
 // TODO: Replace all with inline types
 class System {
@@ -71,6 +78,9 @@ class System {
   static page_mapper: PageMapper;
   static interrupt_table: InterruptTable;
   static interrupt_router: InterruptRouter;
+  static caller_memory: CallerMemory;
+  static syscall_dispatcher: SyscallDispatcher;
+  static syscall_transport: SyscallTransport;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -95,6 +105,9 @@ class System {
     ports = new X86PortIo();
     interrupt_router = new TableInterruptRouter();
     interrupt_table = new DefaultInterruptTable();
+    syscall_dispatcher = new FixedTableSyscallDispatcher();
+    syscall_transport = new InterruptSyscallTransport();
+    caller_memory = new PagedCallerMemory();
 
     loader.load();
   }
@@ -106,6 +119,7 @@ class System {
     tss.load();
     gdt.load();
     gdtr.load();
+    syscall_transport.load();
 
     count: u32 = 0;
 
