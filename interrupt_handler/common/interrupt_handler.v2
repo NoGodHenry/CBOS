@@ -1,0 +1,6 @@
+#import "interrupt/common/interrupt_frame"
+#import "main"
+
+inline interface InterruptHandler extends Loadable {
+  virtual func handle(frame: &InterruptFrame) -> void;
+}

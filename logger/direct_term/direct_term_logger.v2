@@ -14,7 +14,7 @@ class DirectTerminalLogger impl Logger {
   }
 
   virtual func log_hex(label: &u8[], value: u64) -> void {
-    state: u64 = this.cpu.save_and_disable_interrupts();
+    state: u64 = System.cpu.save_and_disable_interrupts();
 
     digits: u8[16] = new u8[16]();
     index: u32 = 0;

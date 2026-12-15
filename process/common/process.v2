@@ -5,5 +5,5 @@
 inline interface Process {
   mut virtual func add_thread(thread: Thread) -> void;
   mut virtual func address_space() -> &mut AddressSpace;
-  mut virtual func thread_view() -> ArrayView<Thread>;
+  mut virtual func thread_view() -> ArrayView<Optional<Thread>>;
 }

@@ -20,7 +20,7 @@ class FourLevelPaging impl PageMapper {
 
     pml4: &mut PageTable = this.table_at(this.root);
 
-    index: u32 = FourLevelPaging.first_kernel_index();
+    index: u32 = 256; // TODO: Optimise
 
     while (index < 512) {
       entry: &mut PageEntry = pml4.get_page_entry(index);
@@ -31,10 +31,10 @@ class FourLevelPaging impl PageMapper {
     }
   }
 
-  mut virtual func map(root: u64, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void {
-    state: u64 = this.cpu.save_and_disable_interrupts();
-    this.map_unguarded(root, virtual_address, physical_address, flags);
-    this.cpu.restore_interrupts(state);
+  mut virtual func map(root: &mut PhysicalPML4, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void {
+    state: u64 = System.cpu.save_and_disable_interrupts();
+    this.map_unguarded(root as u64, virtual_address, physical_address, flags);
+    System.cpu.restore_interrupts(state);
   }
 
   mut func map_unguarded(root: u64, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void {
@@ -116,7 +116,7 @@ class FourLevelPaging impl PageMapper {
         return true;
       }
 
-      if (entry.huge_page()) {
+      if (entry.pat()) {
         return false;
       }
 
@@ -129,7 +129,7 @@ class FourLevelPaging impl PageMapper {
   }
 
   func table_at(physical_address: u64) -> &mut PageTable {
-    return this.physical_map.physical_to_virtual(physical_address) as &mut PageTable;
+    return System.physical_map.physical_to_virtual(physical_address) as &mut PageTable;
   }
 
   mut func descend(table: &mut PageTable, index: u32, user: bool) -> &mut PageTable {
@@ -138,7 +138,7 @@ class FourLevelPaging impl PageMapper {
     if (!entry.present()) {
       this.create_table(entry, user);
     } else {
-      if (entry.huge_page()) {
+      if (entry.pat()) {
         Panic.panic("Paging: huge page in walked table");
       }
       if (user) {
@@ -150,8 +150,8 @@ class FourLevelPaging impl PageMapper {
   }
 
   mut func create_table(entry: &mut PageEntry, user: bool) -> void {
-    physical_address: u64 = this.pmm.alloc_aligned();
-    Unsafe.memory_set(this.physical_map.physical_to_virtual(physical_address), 0 as u8, 4096L);
+    physical_address: u64 = System.pmm.alloc_aligned();
+    Unsafe.memory_set(System.physical_map.physical_to_virtual(physical_address), 0 as u8, 4096L);
 
     entry.flags = 0;
     entry.physical_address(physical_address);

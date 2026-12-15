@@ -1,4 +1,5 @@
 #import "memory/pmm/common/pmm"
+#import "memory/paging/common/pages"
 #import "common/optional"
 #import "main"
 
@@ -20,7 +21,7 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
       return;
     }
 
-    this.start = Paging.page_align_up(usableMemory.get_value_unsafe().base);
+    this.start = Pages.page_align_up(usableMemory.get_value_unsafe().base);
     this.end = usableMemory.get_value_unsafe().length + this.start;
     this.index = this.start;
   }
@@ -30,7 +31,7 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
       System.panic("Out of memory!");
     }
 
-    index = Paging.page_align_up(index + size);
+    index = Pages.page_align_up(index + size);
 
     return index;
   }

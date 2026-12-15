@@ -4,16 +4,15 @@
 #import "main"
 
 class PagedFragmentedAddressSpace impl AddressSpace {
-  pml4: Pair<&mut PML4, u64>;
+  pml4: Pair<&mut PML4, &mut PhysicalPML4>;
   vmm: VirtualMemoryManager;
 
-  mut func load() -> void {
-    this.pml4 = System.paging_factory.create();
-
-    System.vmm_factory.create(&mut this.vmm as u64, pml4.get_first());
+  new(pml4: Pair<&mut PML4, &mut PhysicalPML4>, vmm: VirtualMemoryManager) {
+    this.pml4 = pml4;
+    this.vmm = vmm;
   }
 
-  mut virtual func pml4_table() -> Pair<&mut PML4, u64> {
+  mut virtual func pml4_table() -> Pair<&mut PML4, &mut PhysicalPML4> {
     return this.pml4;
   }
 

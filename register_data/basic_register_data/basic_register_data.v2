@@ -1,17 +1,36 @@
 #import "register_data/common/register_data"
 
-// TODO: Rework as a stack
 class BasicRegisterData impl RegisterData {
-  register_data: u8[140];
+  saved_stack_pointer: u64;
 
-  mut virtual func store() -> void {
-    native_store(&this.register_data);
+  new() {
+    this.saved_stack_pointer = 0L;
   }
 
-  mut virtual func restore() -> void {
-    native_restore(&this.register_data);
+  mut virtual func prepare(stack_top: u64) -> void {
+    pointer: u64 = stack_top - 56L;
+    slots: &mut u64[] = pointer as &mut u64[];
+    index: u32 = 0;
+    while (index < 6) {
+      slots[index] = 0L;
+      index = index + 1;
+    }
+    slots[6] = BasicRegisterData.trampoline_address();
+    this.saved_stack_pointer = pointer;
   }
 
-  static native func native_store(old_data: &mut u8[]) -> void;
-  static native func native_restore(old_data: &mut u8[]) -> void;
+  virtual func stack_pointer() -> u64 {
+    return this.saved_stack_pointer;
+  }
+
+  mut virtual func stack_pointer_slot() -> u64 {
+    return (&mut this.saved_stack_pointer) as u64;
+  }
+
+  static func handle_trampoline() -> void {
+    //System.scheduler.run_current_thread();
+  }
+
+  static native func switch_stacks(slot: u64, next: u64) -> void;
+  static native func trampoline_address() -> u64;
 }

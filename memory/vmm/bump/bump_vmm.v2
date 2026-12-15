@@ -1,31 +1,57 @@
 #import "memory/vmm/common/vmm"
 #import "main"
 #import "memory/paging/common/pml4"
+#import "memory/paging/common/mapping_flags"
 
 class BumpVirtualMemoryManager impl VirtualMemoryManager {
-  virtual_start_index: u64;
-  pml4: &mut PML4;
+  next_address: u64;
+  physical_pml4: &mut PhysicalPML4;
+  user: bool;
 
-  new(start: u64, pml4: &mut PML4)  {
-    this.virtual_start_index = Paging.page_align_up(start);
-    this.pml4 = pml4;
+  new(start: u64, physical_pml4: &mut PhysicalPML4, user: bool) {
+    this.next_address = Pages.page_align_up(start);
+    this.physical_pml4 = physical_pml4;
+    this.user = user;
   }
 
-  // TODO: add safe guards
-  virtual func allocate() -> &mut VirtualAllocationBlock {
-    block: u64 = System.pmm.alloc_aligned();
-
-    // TODO: More modular
-    pml4.map_page(block, virtual_start_index);
-
-    allocated_block: &mut VirtualAllocationBlock = virtual_start_index as &mut VirtualAllocationBlock;
-
-    virtual_start_index = virtual_start_index + 4096;
-
-    return allocated_block;
+  mut virtual func allocate() -> u64 {
+    return this.allocate_pages(1 as u64);
   }
 
-  virtual func free(block: &mut VirtualAllocationBlock) -> void {
+  mut virtual func allocate_pages(count: u64) -> u64 {
+    state: u64 = System.cpu.save_and_disable_interrupts();
+    result: u64 = this.allocate_pages_unguarded(count);
+    System.cpu.restore_interrupts(state);
+
+    return result;
+  }
+
+  mut func allocate_pages_unguarded(count: u64) -> u64 {
+    if (count == 0L || count > 0x10000000000L) {
+      Panic.panic("VMM: bad page count");
+    }
+
+    flags: MappingFlags = new MappingFlags(true, this.user, false);
+    start: u64 = this.next_address + 4096;
+    index: u64 = 0;
+
+    while (index < count) {
+      address: u64 = start + index * 4096;
+      page: u64 = System.pmm.alloc_aligned();
+
+      Unsafe.memory_set(System.physical_map.physical_to_virtual(page), 0 as u8, 4096 as u64);
+
+      System.page_mapper.map(physical_pml4, address, page, flags);
+
+      index = index + 1;
+    }
+
+    this.next_address = start + count * 4096;
+
+    return start;
+  }
+
+  mut virtual func free(block: u64) -> void {
 
   }
 }

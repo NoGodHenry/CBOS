@@ -6,10 +6,13 @@
 
 class PagedFragmentedAddressSpaceFactory impl AddressSpaceFactory {
   virtual func create() -> PagedFragmentedAddressSpace {
-    context: PagedFragmentedAddressSpace = new PagedFragmentedAddressSpace();
+    state: u64 = System.cpu.save_and_disable_interrupts();
 
-    context.load();
+    pml4: Pair<&mut PML4, &mut PhysicalPML4> = System.paging_factory.create();
+    vmm: VirtualMemoryManager = System.vmm_factory.create(pml4.get_second());
+    address_space: PagedFragmentedAddressSpace = new PagedFragmentedAddressSpace(pml4, vmm);
 
-    return context;
+    System.cpu.restore_interrupts(state);
+    return address_space;
   }
 }

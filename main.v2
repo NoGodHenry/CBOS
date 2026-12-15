@@ -1,7 +1,7 @@
 #import "loader/common/loader"
 #import "loader/limine/kernel/src/limine_loader"
 #import "common/optional"
-#import "memory/paging/common/paging"
+#import "memory/paging/common/pages"
 #import "graphics/term/terminal"
 #import "graphics/term_graphics/terminal_graphics"
 #import "font/system_font/system_font"
@@ -35,9 +35,15 @@
 #import "context_switch/common/context_switch"
 #import "gdt/fixed_size/fixed_size_gdt"
 #import "tss/allocate_stack/allocate_stack_tss"
-#import "interrupt_service_handler/printer_isr/printer_isr_handler"
+#import "interrupt_handler/common/interrupt_router"
+#import "interrupt_handler/common/interrupt_handler"
+#import "interrupt_handler/table_router/table_interrupt_router"
+#import "interrupt_handler/fatal_exception_handler/fatal_exception_handler"
 #import "cpu/common/cpu"
 #import "cpu/x86_64/x86_64_cpu"
+#import "memory/paging/common/page_mapper"
+#import "memory/paging/four_level/four_level_paging"
+#import "cpu/x86_64/x86_64_port_io"
 
 // TODO: Replace all with inline types
 class System {
@@ -58,10 +64,11 @@ class System {
   static context_switch: RegisterContextSwitch;
   static gdt: GlobalDescriptorTable;
   static gdtr: GlobalDescriptorTableRegistry;
-  static isr_handler: InterruptServiceHandler;
   static tss: TaskStateSegment;
   static cpu: Cpu;
+  static ports: PortIo;
   static page_mapper: PageMapper;
+  static interrupt_router: InterruptRouter;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -78,12 +85,13 @@ class System {
     thread_context_factory = new ThreadOwnedThreadContextFactory();
     process_factory = new BasicProcessFactory();
     context_switch = new RegisterContextSwitch();
-    gdtr = new GlobalDescriptorTableRegistry();
     gdt = new FixedSizeGlobalDescriptorTable();
-    isr_handler = new PrinterInterruptServiceHandler();
+    gdtr = new GlobalDescriptorTableRegistry(&mut gdt);
     tss = new AllocateStackTaskStateSegment();
     cpu = new X86Cpu();
     page_mapper = new FourLevelPaging();
+    ports = new X86PortIo();
+    interrupt_router = new TableInterruptRouter();
 
     loader.load();
   }
@@ -96,8 +104,6 @@ class System {
     gdt.load();
     gdtr.load();
 
-    GlobalDescriptorTableRegistry.set_gdtr(&System.gdtr);
-
     count: u32 = 0;
 
     view: ArrayView<&MemoryMapEntry> = loader.get_memory_map().entries;
@@ -107,7 +113,7 @@ class System {
     logger.log_null_terminated("Test");
 
     t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
-    paging_pair: Pair<&mut PML4, u64> = paging_factory.create();
+    paging_pair: Pair<&mut PML4, &mut PhysicalPML4> = paging_factory.create();
 
 
 //    logger.log(System.loader.get_page_table() as u64);

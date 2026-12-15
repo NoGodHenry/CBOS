@@ -1,10 +1,11 @@
 #import "process/common/process"
 #import "thread/common/thread"
 #import "address_space/common/address_space"
+#import "common/optional"
 
 class BasicProcess impl Process {
   address_space: AddressSpace;
-  threads: Optional<Thread>[16];
+  threads: Optional<Thread>[1];
   thread_count: u32;
 
   new(address_space: AddressSpace) {
@@ -12,7 +13,7 @@ class BasicProcess impl Process {
    this.thread_count = 0;
 
    index: u32 = 0;
-   while (index < 16) {
+   while (index < 1) {
      this.threads[index] = new Optional<Thread>();
      index = index + 1;
    }
@@ -20,7 +21,7 @@ class BasicProcess impl Process {
 
   // TODO: Add locking, thread removing
   mut virtual func add_thread(thread: Thread) -> void {
-    this.threads.set(this.thread_count, thread);
+    this.threads[this.thread_count] = thread;
     this.thread_count = this.thread_count + 1;
   }
 
@@ -28,7 +29,7 @@ class BasicProcess impl Process {
     return &mut address_space;
   }
 
-  mut virtual func thread_view() -> ArrayView<Thread> {
-    return new ArrayView<Thread>(this.threads, 16);
+  mut virtual func thread_view() -> ArrayView<Optional<Thread>> {
+    return new ArrayView<Optional<Thread>>(&this.threads, 1);
   }
 }

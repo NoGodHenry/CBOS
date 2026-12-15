@@ -2,4 +2,6 @@
 
 interface ContextSwitch {
   mut virtual func switch(source: &mut ThreadContext, destination: &mut ThreadContext) -> void;
+
+  virtual func enter_user(entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void;
 }

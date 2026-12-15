@@ -9,7 +9,7 @@ class ThreadOwnedThreadContext impl ThreadContext {
     this.register_data = register_data;
   }
 
-  virtual func address_space() -> &mut AddressSpace {
-    return address_space;
+  virtual func register_data() -> &mut RegisterData {
+    return &mut register_data;
   }
 }

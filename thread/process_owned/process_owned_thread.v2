@@ -8,6 +8,7 @@ class ProcessOwnedThread impl Thread {
 
   new(context: ThreadContext, address_space: &mut AddressSpace, stack_ptr: u64) {
     this.context = context;
+    this.address_space = address_space;
     this.stack_ptr = stack_ptr;
   }
 
