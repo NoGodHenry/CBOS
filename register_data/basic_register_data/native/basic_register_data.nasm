@@ -23,7 +23,7 @@ extern BasicRegisterData_handle_trampoline_static_0_
 cbos_thread_trampoline:
     xor ebp, ebp
     and rsp, -16
-    call ThreadEntry_start_static_0_
+    call BasicRegisterData_handle_trampoline_static_0_
     ud2
 
 global BasicRegisterData_trampoline_address_static_0

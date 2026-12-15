@@ -5,5 +5,5 @@ inline interface VirtualMemoryManager {
 
   mut virtual func allocate_pages(count: u64) -> u64;
 
-  virtual func free(block: u64) -> void;
+  mut virtual func free(block: u64) -> void;
 }

@@ -3,8 +3,6 @@
 #import "memory/paging/common/physical_pml4"
 
 inline interface PageMapper extends Loadable {
-  virtual func kernel_root() -> &mut PhysicalPML4;
-
   mut virtual func map(root: &mut PhysicalPML4, virtual_address: u64, physical_address: u64, flags: MappingFlags) -> void;
 
   virtual func activate(root: &mut PhysicalPML4) -> void;

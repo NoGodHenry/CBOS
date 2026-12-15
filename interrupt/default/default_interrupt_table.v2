@@ -45,6 +45,10 @@ class DefaultInterruptTable impl InterruptTable {
     this.entries[vector].type_attributes(type_attributes);
   }
 
+  static func dispatch(frame: &InterruptFrame) -> void {
+    System.interrupt_router.handle(frame);
+  }
+
   static func kernel_gate() -> u64 {
     return 0x8EL;
   }

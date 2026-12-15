@@ -56,20 +56,20 @@ class FourLevelPaging impl PageMapper {
     leaf.no_execute(!flags.executable);
     leaf.present(true);
 
-    if (root == this.active_root()) {
+    if (root == (this.active_root() as u64)) {
       FourLevelPaging.invalidate(virtual_address);
     }
   }
 
-  virtual func activate(root: u64) -> void {
-    FourLevelPaging.write_root(root);
+  virtual func activate(root: &mut PhysicalPML4) -> void {
+    FourLevelPaging.write_root(root as u64);
   }
 
-  virtual func active_root() -> u64 {
-    return FourLevelPaging.read_root() & 0x000FFFFFFFFFF000L;
+  virtual func active_root() -> &mut PhysicalPML4 {
+    return (FourLevelPaging.read_root() & 0x000FFFFFFFFFF000L) as &mut PhysicalPML4;
   }
 
-  virtual func is_user_range_mapped(root: u64, address: u64, length: u64) -> bool {
+  virtual func is_user_range_mapped(root: &mut PhysicalPML4, address: u64, length: u64) -> bool {
     if (length == 0L) {
       return true;
     }
@@ -99,8 +99,8 @@ class FourLevelPaging impl PageMapper {
     return true;
   }
 
-  func is_user_page_mapped(root: u64, virtual_address: u64) -> bool {
-    table: &mut PageTable = this.table_at(root);
+  func is_user_page_mapped(root: &mut PhysicalPML4, virtual_address: u64) -> bool {
+    table: &mut PageTable = this.table_at(root as u64);
     shift: u32 = 39;
     level: u32 = 0;
 

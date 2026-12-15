@@ -5,7 +5,7 @@
 #import "address_space/common/address_space"
 
 class PagedFragmentedAddressSpaceFactory impl AddressSpaceFactory {
-  virtual func create() -> PagedFragmentedAddressSpace {
+  virtual func create() -> AddressSpace {
     state: u64 = System.cpu.save_and_disable_interrupts();
 
     pml4: Pair<&mut PML4, &mut PhysicalPML4> = System.paging_factory.create();

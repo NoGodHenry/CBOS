@@ -19,12 +19,4 @@ class PagedFragmentedAddressSpace impl AddressSpace {
   mut virtual func vmm() -> &mut VirtualMemoryManager {
     return &mut this.vmm;
   }
-
-  virtual func stack_base() -> u64 {
-
-  }
-
-  virtual func stack_top() -> u64 {
-
-  }
 }

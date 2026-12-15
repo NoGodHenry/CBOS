@@ -3,7 +3,7 @@ default rel
 
 section .text
 
-extern InterruptEntry_dispatch_static_1_
+extern DefaultInterruptTable_dispatch_static_1_
 
 %macro interrupt_stub 1
 global os_interrupt_stub_%1
@@ -44,7 +44,7 @@ cbos_interrupt_common:
 
     cld
     mov rdi, rsp
-    call InterruptEntry_dispatch_static_1_
+    call DefaultInterruptTable_dispatch_static_1_
 
     pop r15
     pop r14

@@ -1,4 +1,4 @@
-global GlobalDescriptorTableRegistry_set_registers_static_2
+global GlobalDescriptorTableRegistry__set_registers_static_2
 section .text
 
 GlobalDescriptorTableRegistry__set_registers_static_2:
@@ -12,4 +12,6 @@ GlobalDescriptorTableRegistry__set_registers_static_2:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    mov fs, ax
+    mov gs, ax
     ret

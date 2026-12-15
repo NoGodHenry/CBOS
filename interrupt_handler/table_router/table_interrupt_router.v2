@@ -31,7 +31,7 @@ class TableInterruptRouter impl InterruptRouter {
     this.slots[vector] = new Optional<&mut InterruptHandler>();
   }
 
-  mut virtual func handle(frame: &mut InterruptFrame) -> void {
+  virtual func handle(frame: &InterruptFrame) -> void {
     vector: u64 = frame.exception;
 
     if (vector < 256L) {

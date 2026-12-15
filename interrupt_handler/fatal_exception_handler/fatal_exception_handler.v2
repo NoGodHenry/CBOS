@@ -16,7 +16,7 @@ class FatalExceptionHandler impl InterruptHandler, Loadable {
     }
   }
 
-  mut virtual func handle(frame: &mut InterruptFrame) -> void {
+  mut virtual func handle(frame: &InterruptFrame) -> void {
     if (frame.from_user() && FatalExceptionHandler.is_recoverable(frame.exception)) {
       this.log_user_fault(frame.exception);
       this.log_details(frame);

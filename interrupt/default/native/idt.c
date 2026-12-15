@@ -14,7 +14,7 @@ unsigned long DefaultInterruptTable_stub_address_static_1(unsigned long vector) 
 }
 
 void DefaultInterruptTable_load_static_2(unsigned long base, unsigned long limit) {
-  struct idt_register idtr = (idt_register) {
+  struct idt_register idtr = (struct idt_register) {
     .limit = (unsigned short) limit,
     .base = base
   };

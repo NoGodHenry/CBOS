@@ -44,6 +44,7 @@
 #import "memory/paging/common/page_mapper"
 #import "memory/paging/four_level/four_level_paging"
 #import "cpu/x86_64/x86_64_port_io"
+#import "interrupt/default/default_interrupt_table"
 
 // TODO: Replace all with inline types
 class System {
@@ -68,6 +69,7 @@ class System {
   static cpu: Cpu;
   static ports: PortIo;
   static page_mapper: PageMapper;
+  static interrupt_table: InterruptTable;
   static interrupt_router: InterruptRouter;
 
   static func init() -> void {
@@ -92,6 +94,7 @@ class System {
     page_mapper = new FourLevelPaging();
     ports = new X86PortIo();
     interrupt_router = new TableInterruptRouter();
+    interrupt_table = new DefaultInterruptTable();
 
     loader.load();
   }
@@ -141,7 +144,7 @@ class System {
 //
 //    logger.log(test2[0] as i32);
 
-    process: BasicProcess = process_factory.create();
+    process: Process = process_factory.create();
 
     blabla();
   }
