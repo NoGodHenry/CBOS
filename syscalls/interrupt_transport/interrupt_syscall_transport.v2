@@ -1,0 +1,35 @@
+#import "syscalls/common/syscall_transport"
+#import "syscalls/common/syscall_dispatcher"
+#import "syscalls/common/syscall_request"
+#import "interrupt_handler/common/interrupt_handler"
+#import "interrupt_handler/common/interrupt_router"
+#import "interrupt/common/interrupt_table"
+#import "interrupt/common/interrupt_frame"
+
+class InterruptSyscallTransport impl SyscallTransport, InterruptHandler {
+
+  static func vector() -> u32 {
+    return 0x80;
+  }
+
+  mut virtual func load() -> void {
+    System.interrupt_router.register(InterruptSyscallTransport.vector(), this);
+    System.interrupt_table.set_user_callable(InterruptSyscallTransport.vector(), true);
+  }
+
+  mut virtual func handle(frame: &InterruptFrame) -> void {
+    request: SyscallRequest = new SyscallRequest();
+    request.number = frame.rax;
+    request.arguments[0] = frame.rdi;
+    request.arguments[1] = frame.rsi;
+    request.arguments[2] = frame.rdx;
+    request.arguments[3] = frame.r10;
+    request.arguments[4] = frame.r8;
+    request.arguments[5] = frame.r9;
+    request.result = 0L;
+
+    System.syscall_dispatcher.dispatch(&mut request);
+
+    frame.rax = request.result;
+  }
+}

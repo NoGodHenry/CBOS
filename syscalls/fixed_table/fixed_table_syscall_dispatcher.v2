@@ -1,0 +1,45 @@
+#import "syscalls/common/syscall_dispatcher"
+#import "syscalls/common/syscall_handler"
+#import "syscalls/common/syscall_request"
+#import "syscalls/common/syscall_numbers"
+#import "common/optional"
+
+class FixedTableSyscallDispatcher impl SyscallDispatcher {
+  slots: Optional<&mut SyscallHandler>[32];
+
+  new() {
+    index: u32 = 0;
+    while (index < FixedTableSyscallDispatcher.slot_count()) {
+      this.slots[index] = new Optional<&mut SyscallHandler>();
+      index = index + 1;
+    }
+  }
+
+  static func slot_count() -> u32 {
+    return 32;
+  }
+
+  mut virtual func register(number: u64, handler: &mut SyscallHandler) -> void {
+    limit: u64 = FixedTableSyscallDispatcher.slot_count() as u64;
+    if (number >= limit) {
+      return;
+    }
+
+    this.slots[number as u32] = new Optional<&mut SyscallHandler>(handler);
+  }
+
+  mut virtual func dispatch(request: &mut SyscallRequest) -> void {
+    limit: u64 = FixedTableSyscallDispatcher.slot_count() as u64;
+
+    if (request.number < limit) {
+      index: u32 = request.number as u32;
+
+      if (this.slots[index].is_present()) {
+        this.slots[index].get_value_unsafe().handle(request);
+        return;
+      }
+    }
+
+    request.result = SyscallNumbers.error();
+  }
+}

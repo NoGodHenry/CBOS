@@ -1,0 +1,15 @@
+#import "thread_context/common/thread_context"
+#import "register_data/common/register_data"
+#import "main"
+
+class ThreadOwnedThreadContext impl ThreadContext {
+  register_data: RegisterData;
+
+  new(register_data: RegisterData) {
+    this.register_data = register_data;
+  }
+
+  virtual func register_data() -> &mut RegisterData {
+    return &mut register_data;
+  }
+}

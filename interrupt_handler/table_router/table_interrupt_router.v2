@@ -1,0 +1,47 @@
+#import "interrupt_handler/common/interrupt_router"
+#import "interrupt_handler/common/interrupt_handler"
+#import "interrupt/common/interrupt_frame"
+#import "logger/common/logger"
+#import "common/optional"
+
+class TableInterruptRouter impl InterruptRouter {
+  slots: Optional<&mut InterruptHandler>[256];
+
+  new() {
+    index: u32 = 0;
+    while (index < 256) {
+      this.slots[index] = new Optional<&mut InterruptHandler>();
+      index = index + 1;
+    }
+  }
+
+  mut virtual func register(vector: u32, handler: &mut InterruptHandler) -> void {
+    if (vector >= 256) {
+      return;
+    }
+
+    this.slots[vector] = new Optional<&mut InterruptHandler>(handler);
+  }
+
+  mut virtual func unregister(vector: u32) -> void {
+    if (vector >= 256) {
+      return;
+    }
+
+    this.slots[vector] = new Optional<&mut InterruptHandler>();
+  }
+
+  virtual func handle(frame: &InterruptFrame) -> void {
+    vector: u64 = frame.exception;
+
+    if (vector < 256L) {
+      index: u32 = vector as u32;
+      if (this.slots[index].is_present()) {
+        this.slots[index].get_value_unsafe().handle(frame);
+        return;
+      }
+    }
+
+    System.logger.log_hex("unhandled interrupt ", vector);
+  }
+}

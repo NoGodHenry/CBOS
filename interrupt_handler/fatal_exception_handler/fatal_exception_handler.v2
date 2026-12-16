@@ -1,0 +1,118 @@
+#import "common/loadable"
+#import "interrupt_handler/common/interrupt_handler"
+#import "interrupt_handler/common/interrupt_router"
+#import "interrupt/common/interrupt_frame"
+#import "logger/common/logger"
+#import "cpu/common/cpu"
+#import "kernel/common/panic"
+
+class FatalExceptionHandler impl InterruptHandler, Loadable {
+  mut virtual func load() -> void {
+    vector: u32 = 0;
+
+    while (vector < 32) {
+      System.interrupt_router.register(vector, this);
+      vector = vector + 1;
+    }
+  }
+
+  mut virtual func handle(frame: &InterruptFrame) -> void {
+    if (frame.from_user() && FatalExceptionHandler.is_recoverable(frame.exception)) {
+      this.log_user_fault(frame.exception);
+      this.log_details(frame);
+      //System.scheduler.exit_current(-1 as i64);
+      return;
+    }
+
+    this.log_name(frame.exception);
+    this.log_details(frame);
+    Panic.panic("fatal exception");
+  }
+
+  static func is_recoverable(vector: u64) -> bool {
+    return vector != 2L && vector != 8L && vector != 18L;
+  }
+
+  func log_details(frame: &mut InterruptFrame) -> void {
+    System.logger.log_hex("vector ", frame.exception);
+    System.logger.log_hex("error code ", frame.error_code);
+    System.logger.log_hex("rip ", frame.rip);
+    if (frame.exception == 14L) {
+      System.logger.log_hex("fault address ", System.cpu.fault_address());
+    }
+  }
+
+  func log_user_fault(vector: u64) -> void {
+    buffer: u8[80] = new u8[80]();
+    count: u32 = FatalExceptionHandler.append(&mut buffer, 0, "user fault: ");
+    count = FatalExceptionHandler.append(&mut buffer, count, FatalExceptionHandler.name(vector));
+    count = FatalExceptionHandler.append(&mut buffer, count, " (thread ");
+
+    digits: u8[10] = new u8[10]();
+    digit_count: u32 = 0;
+    id: i32 = 0;
+    value: u32 = id as u32;
+    if (value == 0) {
+      digits[0] = 48;
+      digit_count = 1;
+    }
+    while (value > 0) {
+      digits[digit_count] = (value % 10) + 48;
+      digit_count = digit_count + 1;
+      value = value / 10;
+    }
+    while (digit_count > 0) {
+      digit_count = digit_count - 1;
+      buffer[count] = digits[digit_count];
+      count = count + 1;
+    }
+
+    count = FatalExceptionHandler.append(&mut buffer, count, ")");
+    System.logger.log(&buffer, count);
+  }
+
+  func log_name(vector: u64) -> void {
+    buffer: u8[64] = new u8[64]();
+    count: u32 = FatalExceptionHandler.append(&mut buffer, 0, FatalExceptionHandler.name(vector));
+    count = FatalExceptionHandler.append(&mut buffer, count, " exception");
+    System.logger.log(&buffer, count);
+  }
+
+  static func append(buffer: &mut u8[], count: u32, text: &u8[]) -> u32 {
+    index: u32 = 0;
+    while (text[index] != 0) {
+      buffer[count] = text[index];
+      count = count + 1;
+      index = index + 1;
+    }
+    return count;
+  }
+
+  static func name(vector: u64) -> &u8[] {
+    if (vector == 0L) { return "Divide error"; }
+    if (vector == 1L) { return "Debug"; }
+    if (vector == 2L) { return "NMI"; }
+    if (vector == 3L) { return "Breakpoint"; }
+    if (vector == 4L) { return "Overflow"; }
+    if (vector == 5L) { return "Bound range"; }
+    if (vector == 6L) { return "Invalid opcode"; }
+    if (vector == 7L) { return "Device not available"; }
+    if (vector == 8L) { return "Double fault"; }
+    if (vector == 9L) { return "Coprocessor overrun"; }
+    if (vector == 10L) { return "Invalid TSS"; }
+    if (vector == 11L) { return "Segment not present"; }
+    if (vector == 12L) { return "Stack fault"; }
+    if (vector == 13L) { return "General protection"; }
+    if (vector == 14L) { return "Page fault"; }
+    if (vector == 16L) { return "x87 FP"; }
+    if (vector == 17L) { return "Alignment check"; }
+    if (vector == 18L) { return "Machine check"; }
+    if (vector == 19L) { return "SIMD FP"; }
+    if (vector == 20L) { return "Virtualization"; }
+    if (vector == 21L) { return "Control protection"; }
+    if (vector == 28L) { return "Hypervisor injection"; }
+    if (vector == 29L) { return "VMM communication"; }
+    if (vector == 30L) { return "Security"; }
+    return "Reserved";
+  }
+}

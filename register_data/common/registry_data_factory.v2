@@ -1,0 +1,5 @@
+#import "register_data/common/register_data"
+
+interface RegisterDataFactory {
+  virtual func create() -> RegisterData;
+}

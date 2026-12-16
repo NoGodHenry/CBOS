@@ -1,0 +1,5 @@
+inline interface RegisterData {
+  mut virtual func prepare(stack_top: u64) -> void;
+  virtual func stack_pointer() -> u64;
+  mut virtual func stack_pointer_slot() -> u64;
+}

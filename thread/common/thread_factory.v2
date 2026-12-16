@@ -1,0 +1,6 @@
+#import "thread/common/thread"
+#import "address_space/common/address_space"
+
+inline interface ThreadFactory {
+  virtual func create(address_space: &mut AddressSpace) -> Thread;
+}

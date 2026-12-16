@@ -1,3 +1,5 @@
+#import "kernel/common/panic"
+
 class Optional<P> {
   present: bool;
   value: P;
@@ -17,7 +19,7 @@ class Optional<P> {
 
   func get_value() -> P {
     if (!this.present) {
-      System.panic("Tried to get a value of undefined optional!");
+      Panic.panic("Tried to get a value of undefined optional!");
     }
 
     return this.value;

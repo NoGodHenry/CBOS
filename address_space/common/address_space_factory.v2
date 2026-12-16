@@ -1,0 +1,6 @@
+#import "address_space/common/address_space"
+#import "memory/common/allocator"
+
+inline interface AddressSpaceFactory {
+  virtual func create() -> AddressSpace;
+}

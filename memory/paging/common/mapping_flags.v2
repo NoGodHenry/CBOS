@@ -1,0 +1,27 @@
+class MappingFlags {
+  writable: bool;
+  user: bool;
+  executable: bool;
+
+  new(writable: bool, user: bool, executable: bool) {
+    this.writable = writable;
+    this.user = user;
+    this.executable = executable;
+  }
+
+  func with_writable(writable: bool) -> MappingFlags {
+    return new MappingFlags(writable, this.user, this.executable);
+  }
+
+  func with_user(user: bool) -> MappingFlags {
+    return new MappingFlags(this.writable, user, this.executable);
+  }
+
+  func with_executable(executable: bool) -> MappingFlags {
+    return new MappingFlags(this.writable, this.user, executable);
+  }
+
+  func create() -> MappingFlags {
+    return new MappingFlags(false, false, false);
+  }
+}

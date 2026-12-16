@@ -1,0 +1,114 @@
+#import "interrupt/common/interrupt_controller"
+#import "cpu/common/port_io"
+#import "main"
+
+class LegacyPic impl InterruptController {
+  master_mask: u8;
+  slave_mask: u8;
+
+  new() {
+    this.master_mask = 0xFF as u8;
+    this.slave_mask = 0xFF as u8;
+  }
+
+  static func master_command() -> u16 {
+    return 0x20 as u16;
+  }
+
+  static func master_data() -> u16 {
+    return 0x21 as u16;
+  }
+
+  static func slave_command() -> u16 {
+    return 0xA0 as u16;
+  }
+
+  static func slave_data() -> u16 {
+    return 0xA1 as u16;
+  }
+
+  static func base_vector() -> u32 {
+    return 32;
+  }
+
+  static native func disable_local_apic() -> void;
+
+  mut virtual func load() -> void {
+    LegacyPic.disable_local_apic();
+
+    System.ports.write8(LegacyPic.master_command(), 0x11 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.slave_command(), 0x11 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.master_data(), 32 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.slave_data(), 40 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.master_data(), 4 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.slave_data(), 2 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.master_data(), 0x01 as u8);
+    System.ports.io_wait();
+    System.ports.write8(LegacyPic.slave_data(), 0x01 as u8);
+    System.ports.io_wait();
+
+    this.master_mask = 0xFF as u8;
+    this.slave_mask = 0xFF as u8;
+
+    System.ports.write8(LegacyPic.master_data(), this.master_mask);
+    System.ports.write8(LegacyPic.slave_data(), this.slave_mask);
+  }
+
+  virtual func vector_for(irq: u32) -> u32 {
+    return LegacyPic.base_vector() + irq;
+  }
+
+  mut virtual func mask(irq: u32) -> void {
+    if (irq < 8) {
+      bit: u32 = 1 << irq;
+      updated: u32 = (this.master_mask as u32) | bit;
+      this.master_mask = updated as u8;
+      System.ports.write8(LegacyPic.master_data(), this.master_mask);
+    } else {
+      bit: u32 = 1 << (irq - 8);
+      updated: u32 = (this.slave_mask as u32) | bit;
+      this.slave_mask = updated as u8;
+      System.ports.write8(LegacyPic.slave_data(), this.slave_mask);
+    }
+  }
+
+  mut virtual func unmask(irq: u32) -> void {
+    if (irq < 8) {
+      this.clear_master(irq);
+    } else {
+      bit: u32 = 1 << (irq - 8);
+      kept: u32 = 255 - bit;
+      updated: u32 = (this.slave_mask as u32) & kept;
+
+      this.slave_mask = updated as u8;
+
+      System.ports.write8(LegacyPic.slave_data(), this.slave_mask);
+
+      this.clear_master(2);
+    }
+  }
+
+  mut virtual func end_of_interrupt(irq: u32) -> void {
+    if (irq >= 8) {
+      System.ports.write8(LegacyPic.slave_command(), 0x20 as u8);
+    }
+
+    System.ports.write8(LegacyPic.master_command(), 0x20 as u8);
+  }
+
+  mut func clear_master(line: u32) -> void {
+    bit: u32 = 1 << line;
+    kept: u32 = 255 - bit;
+    updated: u32 = (this.master_mask as u32) & kept;
+
+    this.master_mask = updated as u8;
+
+    System.ports.write8(LegacyPic.master_data(), this.master_mask);
+  }
+}

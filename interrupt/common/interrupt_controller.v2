@@ -1,0 +1,8 @@
+#import "common/loadable"
+
+inline interface InterruptController extends Loadable {
+  virtual func vector_for(irq: u32) -> u32;
+  mut virtual func mask(irq: u32) -> void;
+  mut virtual func unmask(irq: u32) -> void;
+  mut virtual func end_of_interrupt(irq: u32) -> void;
+}

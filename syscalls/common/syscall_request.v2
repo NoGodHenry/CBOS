@@ -1,0 +1,5 @@
+class SyscallRequest {
+  number: u64;
+  arguments: u64[6];
+  result: u64;
+}

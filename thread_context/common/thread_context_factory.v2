@@ -1,0 +1,5 @@
+#import "thread_context/thread_owned_context/thread_owned_thread_context"
+
+inline interface ThreadContextFactory {
+  virtual func create() -> ThreadContext;
+}

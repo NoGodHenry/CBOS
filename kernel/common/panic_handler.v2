@@ -1,0 +1,5 @@
+#import "common/string"
+
+inline interface PanicHandler {
+  virtual func panic(reason: String) -> void;
+}

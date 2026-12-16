@@ -1,0 +1,142 @@
+packed class TaskStateSegmentEntry {
+  reserved0: u32;
+
+  rsp0_value: u64;
+  rsp1_value: u64;
+  rsp2_value: u64;
+
+  reserved1: u64;
+
+  ist1_value: u64;
+  ist2_value: u64;
+  ist3_value: u64;
+  ist4_value: u64;
+  ist5_value: u64;
+  ist6_value: u64;
+  ist7_value: u64;
+
+  reserved2: u64;
+  reserved3: u16;
+  io_map_base_value: u16;
+
+  mut func clear() -> void {
+    this.reserved0 = 0;
+
+    this.rsp0_value = 0;
+    this.rsp1_value = 0;
+    this.rsp2_value = 0;
+
+    this.reserved1 = 0;
+
+    this.ist1_value = 0;
+    this.ist2_value = 0;
+    this.ist3_value = 0;
+    this.ist4_value = 0;
+    this.ist5_value = 0;
+    this.ist6_value = 0;
+    this.ist7_value = 0;
+
+    this.reserved2 = 0;
+    this.reserved3 = 0;
+    this.io_map_base_value = 0;
+  }
+
+  func rsp0() -> u64 {
+    return this.rsp0_value;
+  }
+
+  mut func rsp0(value: u64) -> TaskStateSegment {
+    this.rsp0_value = value;
+    return this;
+  }
+
+  func rsp1() -> u64 {
+    return this.rsp1_value;
+  }
+
+  mut func rsp1(value: u64) -> TaskStateSegment {
+    this.rsp1_value = value;
+    return this;
+  }
+
+  func rsp2() -> u64 {
+    return this.rsp2_value;
+  }
+
+  mut func rsp2(value: u64) -> TaskStateSegment {
+    this.rsp2_value = value;
+    return this;
+  }
+
+  func ist1() -> u64 {
+    return this.ist1_value;
+  }
+
+  mut func ist1(value: u64) -> TaskStateSegment {
+    this.ist1_value = value;
+    return this;
+  }
+
+  func ist2() -> u64 {
+    return this.ist2_value;
+  }
+
+  mut func ist2(value: u64) -> TaskStateSegment {
+    this.ist2_value = value;
+    return this;
+  }
+
+  func ist3() -> u64 {
+    return this.ist3_value;
+  }
+
+  mut func ist3(value: u64) -> TaskStateSegment {
+    this.ist3_value = value;
+    return this;
+  }
+
+  func ist4() -> u64 {
+    return this.ist4_value;
+  }
+
+  mut func ist4(value: u64) -> TaskStateSegment {
+    this.ist4_value = value;
+    return this;
+  }
+
+  func ist5() -> u64 {
+    return this.ist5_value;
+  }
+
+  mut func ist5(value: u64) -> TaskStateSegment {
+    this.ist5_value = value;
+    return this;
+  }
+
+  func ist6() -> u64 {
+    return this.ist6_value;
+  }
+
+  mut func ist6(value: u64) -> TaskStateSegment {
+    this.ist6_value = value;
+    return this;
+  }
+
+  func ist7() -> u64 {
+    return this.ist7_value;
+  }
+
+  mut func ist7(value: u64) -> TaskStateSegment {
+    this.ist7_value = value;
+    return this;
+  }
+
+  func io_map_base() -> u16 {
+    return this.io_map_base_value;
+  }
+
+  mut func io_map_base(value: u16) -> TaskStateSegment {
+    this.io_map_base_value = value;
+    return this;
+  }
+}

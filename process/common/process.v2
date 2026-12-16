@@ -1,0 +1,9 @@
+#import "address_space/common/address_space"
+#import "common/array"
+#import "thread/process_owned/process_owned_thread"
+
+inline interface Process {
+  mut virtual func add_thread(thread: Thread) -> void;
+  mut virtual func address_space() -> &mut AddressSpace;
+  mut virtual func thread_view() -> ArrayView<Optional<Thread>>;
+}

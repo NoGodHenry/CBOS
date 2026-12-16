@@ -1,0 +1,26 @@
+#import "thread/common/thread"
+#import "thread_context/thread_owned_context/thread_owned_thread_context"
+
+class ProcessOwnedThread impl Thread {
+  context: ThreadContext;
+  address_space: &mut AddressSpace;
+  stack_ptr: u64;
+
+  new(context: ThreadContext, address_space: &mut AddressSpace, stack_ptr: u64) {
+    this.context = context;
+    this.address_space = address_space;
+    this.stack_ptr = stack_ptr;
+  }
+
+  mut virtual func stack_ptr() -> u64 {
+    return stack_ptr;
+  }
+
+  mut virtual func address_space() -> &mut AddressSpace {
+    return address_space;
+  }
+
+  mut virtual func context() -> &mut ThreadContext {
+    return &mut this.context;
+  }
+}

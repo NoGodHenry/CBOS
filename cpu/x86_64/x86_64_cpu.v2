@@ -1,0 +1,45 @@
+#import "cpu/common/cpu"
+
+class X86Cpu impl Cpu {
+
+  virtual func enable_interrupts() -> void {
+    X86Cpu.native_enable_interrupts();
+  }
+
+  virtual func disable_interrupts() -> void {
+    X86Cpu.native_disable_interrupts();
+  }
+
+  virtual func save_and_disable_interrupts() -> u64 {
+    return X86Cpu.native_save_and_disable();
+  }
+
+  virtual func restore_interrupts(state: u64) -> void {
+    X86Cpu.native_restore(state);
+  }
+
+  virtual func wait_for_interrupt() -> void {
+    X86Cpu.native_wait_for_interrupt();
+  }
+
+  virtual func enable_interrupts_and_wait() -> void {
+    X86Cpu.native_enable_interrupts_and_wait();
+  }
+
+  virtual func halt() -> void {
+    X86Cpu.native_halt();
+  }
+
+  virtual func fault_address() -> u64 {
+    return X86Cpu.native_fault_address();
+  }
+
+  static native func native_enable_interrupts() -> void;
+  static native func native_disable_interrupts() -> void;
+  static native func native_save_and_disable() -> u64;
+  static native func native_restore(state: u64) -> void;
+  static native func native_wait_for_interrupt() -> void;
+  static native func native_enable_interrupts_and_wait() -> void;
+  static native func native_halt() -> void;
+  static native func native_fault_address() -> u64;
+}

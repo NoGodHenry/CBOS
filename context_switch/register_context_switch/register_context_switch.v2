@@ -1,0 +1,23 @@
+#import "context_switch/common/context_switch"
+#import "register_data/common/register_data"
+#import "thread_context/common/thread_context"
+
+class RegisterContextSwitch impl ContextSwitch {
+  mut virtual func switch(source: &mut ThreadContext, destination: &mut ThreadContext) -> void {
+   // root: u64 = destination.address_space().pml4_table().get_second();
+   // if (root != System.page_mapper.active_root()) {
+   //   System.page_mapper.activate(root);
+   // }
+
+   // slot: u64 = source.register_data().stack_pointer_slot();
+   // next: u64 = destination.register_data().stack_pointer();
+   // //TODO: Abstract
+   // BasicRegisterData.switch_stacks(slot, next);
+  }
+
+  virtual func enter_user(entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void {
+    RegisterContextSwitch.native_enter_user(entry, user_stack, code_selector, data_selector);
+  }
+
+  static native func native_enter_user(rip: u64, rsp: u64, cs: u64, ss: u64) -> void;
+}

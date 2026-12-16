@@ -1,0 +1,7 @@
+#import "syscalls/common/syscall_request"
+#import "syscalls/common/syscall_handler"
+
+inline interface SyscallDispatcher {
+  mut virtual func register(number: u64, handler: &mut SyscallHandler) -> void;
+  mut virtual func dispatch(request: &mut SyscallRequest) -> void;
+}

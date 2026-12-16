@@ -1,0 +1,5 @@
+#import "memory/paging/common/page_table"
+
+class PML4 extends PageTable {
+
+}

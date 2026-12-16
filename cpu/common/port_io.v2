@@ -1,0 +1,9 @@
+inline interface PortIo {
+  virtual func read8(port: u16) -> u8;
+  virtual func read16(port: u16) -> u16;
+  virtual func read32(port: u16) -> u32;
+  virtual func write8(port: u16, value: u8) -> void;
+  virtual func write16(port: u16, value: u16) -> void;
+  virtual func write32(port: u16, value: u32) -> void;
+  virtual func io_wait() -> void;
+}

@@ -1,0 +1,40 @@
+#import "gdt/common/gdt"
+#import "common/loadable"
+
+packed class GlobalDescriptorTableRegister {
+  limit: u16;
+  base: u64;
+}
+
+class GlobalDescriptorTableRegistry impl Loadable {
+  gdt: &mut GlobalDescriptorTable;
+  register: GlobalDescriptorTableRegister;
+
+  new(gdt: &mut GlobalDescriptorTable) {
+    this.gdt = gdt;
+    this.register = new GlobalDescriptorTableRegister();
+  }
+
+  mut virtual func load() -> void {
+    this.register.base = this.gdt.internal_table_ptr();
+    this.register.limit = (this.gdt.size() * 8 - 1) as u16;
+
+    GlobalDescriptorTableRegistry.set_gdtr(&this.register);
+
+    GlobalDescriptorTableRegistry.set_registers(
+      this.gdt.get_kernel_code_selector(),
+      this.gdt.get_kernel_data_selector()
+    );
+
+    TaskStateSegment.set_tss(this.gdt.get_tss_selector());
+  }
+
+  static native func set_gdtr(gdtr: &GlobalDescriptorTableRegister) -> void;
+
+  // Does not preserve rax
+  static native func _set_registers(code_segment: u32, data_segment: u32) -> u32;
+
+  static func set_registers(code_segment: u32, data_segment: u32) -> void {
+    _set_registers(code_segment, data_segment);
+  }
+}

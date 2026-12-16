@@ -1,0 +1,111 @@
+class InterruptTableEntry {
+  low: u64;
+  high: u64;
+
+  mut func clear() -> void {
+    this.low = 0;
+    this.high = 0;
+  }
+
+  mut func set_low_field(offset: u32, width: u32, value: u64) -> void {
+    one: u64 = 1;
+    field_mask: u64 = (one << width) - one;
+    mask: u64 = field_mask << offset;
+    shifted_value: u64 = (value << offset) & mask;
+
+    this.low = (this.low & (~mask)) | shifted_value;
+  }
+
+  func get_low_field(offset: u32, width: u32) -> u64 {
+    one: u64 = 1;
+    field_mask: u64 = (one << width) - one;
+    return (this.low >> offset) & field_mask;
+  }
+
+  mut func set_high_field(offset: u32, width: u32, value: u64) -> void {
+    one: u64 = 1;
+    field_mask: u64 = (one << width) - one;
+    mask: u64 = field_mask << offset;
+    shifted_value: u64 = (value << offset) & mask;
+
+    this.high = (this.high & (~mask)) | shifted_value;
+  }
+
+  func get_high_field(offset: u32, width: u32) -> u64 {
+    one: u64 = 1;
+    field_mask: u64 = (one << width) - one;
+    return (this.high >> offset) & field_mask;
+  }
+
+  func offset() -> u64 {
+    return this.get_low_field(0, 16)
+      | (this.get_low_field(48, 16) << 16)
+      | (this.get_high_field(0, 32) << 32);
+  }
+
+  mut func offset(value: u64) -> void {
+    this.set_low_field(0, 16, value);
+    this.set_low_field(48, 16, value >> 16);
+    this.set_high_field(0, 32, value >> 32);
+  }
+
+  func selector() -> u64 {
+    return this.get_low_field(16, 16);
+  }
+
+  mut func selector(value: u64) -> void {
+    this.set_low_field(16, 16, value);
+  }
+
+  func ist() -> u64 {
+    return this.get_low_field(32, 3);
+  }
+
+  mut func ist(value: u64) -> void {
+    this.set_low_field(32, 3, value);
+  }
+
+  func type_attributes() -> u64 {
+    return this.get_low_field(40, 8);
+  }
+
+  mut func type_attributes(value: u64) -> void {
+    this.set_low_field(40, 8, value);
+  }
+
+  func gate_type() -> u64 {
+    return this.get_low_field(40, 4);
+  }
+
+  mut func gate_type(value: u64) -> void {
+    this.set_low_field(40, 4, value);
+  }
+
+  func dpl() -> u64 {
+    return this.get_low_field(45, 2);
+  }
+
+  mut func dpl(value: u64) -> void {
+    this.set_low_field(45, 2, value);
+  }
+
+  func present() -> bool {
+    return this.get_low_field(47, 1) != 0;
+  }
+
+  mut func present(value: bool) -> void {
+    bit_value: u64 = 0;
+    if (value) {
+      bit_value = 1;
+    }
+    this.set_low_field(47, 1, bit_value);
+  }
+
+  func zero() -> u64 {
+    return this.get_high_field(32, 32);
+  }
+
+  mut func zero(value: u64) -> void {
+    this.set_high_field(32, 32, value);
+  }
+}
