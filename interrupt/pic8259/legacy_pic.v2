@@ -55,6 +55,7 @@ class LegacyPic impl InterruptController {
 
     this.master_mask = 0xFF as u8;
     this.slave_mask = 0xFF as u8;
+
     System.ports.write8(LegacyPic.master_data(), this.master_mask);
     System.ports.write8(LegacyPic.slave_data(), this.slave_mask);
   }

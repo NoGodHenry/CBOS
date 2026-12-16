@@ -1,12 +1,12 @@
 #import "timer/common/timer"
 #import "timer/common/tick_listener"
-#import "interrupt_service_handler/common/isr_handler"
-#import "interrupt_service_handler/common/interrupt_router"
+#import "interrupt_handler/common/interrupt_handler"
+#import "interrupt_handler/common/interrupt_router"
 #import "interrupt/common/interrupt_controller"
 #import "interrupt/common/interrupt_frame"
 #import "cpu/common/port_io"
 
-class ProgrammableIntervalTimer impl Timer, InterruptServiceHandler {
+class ProgrammableIntervalTimer impl Timer, InterruptHandler {
   hz: u32;
   tick_count: u64;
   listener: &mut TickListener;
@@ -31,8 +31,8 @@ class ProgrammableIntervalTimer impl Timer, InterruptServiceHandler {
     System.ports.write8(0x40 as u16, low as u8);
     System.ports.write8(0x40 as u16, high as u8);
 
-    System.router.register(System.controller.vector_for(0), this);
-    System.controller.unmask(0);
+    System.interrupt_router.register(System.interrupt_controller.vector_for(0), this);
+    System.interrupt_controller.unmask(0);
   }
 
   virtual func frequency() -> u32 {
@@ -48,12 +48,13 @@ class ProgrammableIntervalTimer impl Timer, InterruptServiceHandler {
     this.has_listener = true;
   }
 
-  mut virtual func handle(frame: &mut InterruptFrame) -> void {
-    this.tick_count = this.tick_count + 1 as u64;
-    System.controller.end_of_interrupt(0);
+  mut virtual func handle(frame: &InterruptFrame) -> void {
+    this.tick_count = (this.tick_count + 1) as u64;
+    System.interrupt_controller.end_of_interrupt(0);
+    System.logger.log_null_terminated("Tick");
 
     if (this.has_listener) {
-      this.listener.on_tick(this.tick_count);
+      //this.listener.on_tick(this.tick_count);
     }
   }
 }

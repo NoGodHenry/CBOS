@@ -2,6 +2,7 @@
 #import "memory/paging/common/pages"
 #import "common/optional"
 #import "main"
+#import "kernel/common/panic"
 
 class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
   start: u64;
@@ -17,7 +18,7 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
     table: &mut MemoryMapTable = System.loader.get_memory_map();
     usableMemory: Optional<&MemoryMapEntry> = table.get_usable_memory();
     if (!usableMemory.is_present()) {
-      System.panic("No usable memory found!");
+      Panic.panic("No usable memory found!");
       return;
     }
 
@@ -28,7 +29,7 @@ class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
 
   func pointer_alloc(size: u64) -> u64 {
     if (index + size >= end) {
-      System.panic("Out of memory!");
+      Panic.panic("Out of memory!");
     }
 
     index = Pages.page_align_up(index + size);

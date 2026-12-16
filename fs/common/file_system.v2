@@ -1,0 +1,15 @@
+#import "common/loadable"
+#import "common/string"
+#import "common/optional"
+
+inline interface FileSystem extends Loadable {
+  virtual func root() -> i32;
+  virtual func lookup(directory: i32, name: String) -> i32;
+  mut virtual func create(directory: i32, name: String, kind: u32) -> i32;
+  virtual func read(node: i32, offset: u64, buffer: u64, length: u64) -> i64;
+  mut virtual func write(node: i32, offset: u64, buffer: u64, length: u64) -> i64;
+  virtual func size(node: i32) -> u64;
+  virtual func kind(node: i32) -> u32;
+
+  virtual func child_at(directory: i32, index: u32, name_buffer: u64, capacity: u64) -> Optional<u64>;
+}

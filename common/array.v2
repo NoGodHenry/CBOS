@@ -1,3 +1,5 @@
+#import "kernel/common/panic"
+
 class ArrayView<P> {
   data: &P[];
   size: u32;
@@ -9,14 +11,14 @@ class ArrayView<P> {
 
   func get_at(index: u32) -> P {
     if (index < 0 || index > size)
-      System.panic("Out of bounds read");
+      Panic.panic("Out of bounds read");
 
     return data[index];
   }
 
   func set(index: u32, value: P) -> void {
     if (index < 0 || index > size)
-      System.panic("Out of bounds write");
+      Panic.panic("Out of bounds write");
 
     data[index] = value;
   }

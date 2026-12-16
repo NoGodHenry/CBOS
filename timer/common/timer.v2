@@ -1,7 +1,7 @@
 #import "common/loadable"
 #import "timer/common/tick_listener"
 
-interface Timer extends Loadable {
+inline interface Timer extends Loadable {
   virtual func frequency() -> u32;
   virtual func ticks() -> u64;
   mut virtual func set_listener(listener: &mut TickListener) -> void;

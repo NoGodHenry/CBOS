@@ -52,9 +52,18 @@
 #import "syscalls/fixed_table/fixed_table_syscall_dispatcher"
 #import "syscalls/interrupt_transport/interrupt_syscall_transport"
 #import "syscalls/paged_caller_memory/paged_caller_memory"
-#import "kernel/halting_panic_hander/halting_panic_handler"
+#import "kernel/halting_panic_handler/halting_panic_handler"
 #import "kernel/common/panic_handler"
 #import "kernel/common/panic"
+#import "timer/common/timer"
+#import "timer/pit/programmable_interval_timer"
+#import "interrupt/pic8259/legacy_pic"
+
+class TestTimer impl TickListener {
+  mut virtual func on_tick(ticks: u64) -> void {
+    System.logger.log_null_terminated("Tick");
+  }
+}
 
 // TODO: Replace all with inline types
 class System {
@@ -86,6 +95,8 @@ class System {
   static syscall_transport: SyscallTransport;
   static panic_handler: PanicHandler;
   static fatal_exception_handler: FatalExceptionHandler;
+  static interrupt_controller: InterruptController;
+  static timer: Timer;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -115,6 +126,8 @@ class System {
     caller_memory = new PagedCallerMemory();
     panic_handler = new HaltingPanicHandler();
     fatal_exception_handler = new FatalExceptionHandler();
+    interrupt_controller = new LegacyPic();
+    timer = new ProgrammableIntervalTimer(100);
 
     loader.load();
 
@@ -129,96 +142,18 @@ class System {
     gdt.load();
     gdtr.load();
     interrupt_table.load();
+    interrupt_controller.load();
     syscall_transport.load();
     fatal_exception_handler.load();
-
-
-    count: &Optional<u32> = 0 as &Optional<u32>;
-    count.value = 69;
-    te: u32 = count.get_value_unsafe();
+    timer.load();
 
     logger.log_null_terminated("Test2");
 
-   // count: u32 = 0;
-
-   // view: ArrayView<&MemoryMapEntry> = loader.get_memory_map().entries;
-
-   // data: u8[5] = new u8[5]();
-
-   // logger.log_null_terminated("Test");
-
-   // t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
-   // paging_pair: Pair<&mut PML4, &mut PhysicalPML4> = paging_factory.create();
-
-
-//    logger.log(System.loader.get_page_table() as u64);
-//    logger.log(paging_pair.get_first() as u64);
-//    logger.log(paging_pair.get_second() as u64);
-//    logger.log(t as u64);
-//    context: Box<Context> = System.context_factory.create(&mut System.kmm);
-//    logger.log(context.get_ref().pml4_table().get_first() as u64);
-//    logger.log(context.get_ref().pml4_table().get_second() as u64);
-//    logger.log(context.get_ref().vmm() as u64);
-//    logger.log(((context.get_ref().pml4_table().get_first() as u64) == (physical_map.physical_to_virtual(context.get_ref().pml4_table().get_second()))) as u64);
-//    logger.log(Paging.page_align_down(context.get_ref().pml4_table().get_second()));
-//    Paging.set_page_address(context.get_ref().pml4_table().get_second());
-//    table_entry: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page(0x1000 as u64, 0x9000 as u64);
-//    table_entry2: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page(0x1000 as u64, 45056 as u64);
-//    Paging.set_page_address(context.get_mut().pml4_table());
-//    test1: &u8[] = (0x9003 as u64) as &u8[];
-//    test2: &u8[] = (45059 as u64) as &u8[];
-//    test1[0] = 69;
-//    logger.log(test1[0] as i32);
-//
-//    test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
-//
-//    logger.log(test3[0] as i32);
-//
-//    logger.log(test2[0] as i32);
-
-    //process: Process = process_factory.create();
-
-    //blabla();
-  }
-
-  static func blabla() -> void {
-   // context: Box<Context> = System.context_factory.create(&mut System.kmm);
-   // logger.log(context.get_ref().pml4_table().get_first() as u64);
-   // logger.log(context.get_ref().pml4_table().get_second() as u64);
-   // logger.log(context.get_ref().vmm() as u64);
-   // logger.log(((context.get_ref().pml4_table().get_first() as u64) == (physical_map.physical_to_virtual(context.get_ref().pml4_table().get_second()))) as u64);
-   // logger.log(Paging.page_align_down(context.get_ref().pml4_table().get_second()));
-   // Paging.set_page_address(context.get_ref().pml4_table().get_second());
-   // table_entry: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page(0x1000 as u64, 0x9000 as u64);
-   // table_entry2: &mut PageEntry = context.get_mut().pml4_table().get_first().map_page((0x1000+4096) as u64, 45056 as u64);
-   // Paging.set_page_address(context.get_mut().pml4_table());
-
-   // test1: &u8[] = (0x9003 as u64) as &u8[];
-   // test2: &u8[] = (45059 as u64) as &u8[];
-   // test1[0] = 69;
-   // logger.log(test1[0] as i32);
-
-   // test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
-
-   // logger.log(test3[0] as i32);
-
-   // logger.log(test2[0] as i32);
-  }
-
-  static func panic(reason: &u8[]) -> void {
-    panic_optional(new Optional<&u8[]>(reason));
-  }
-
-  static func panic() -> void {
-    panic_optional(new Optional<&u8[]>());
-  }
-
-  static func panic_optional(reason: Optional<&u8[]>) -> void {
-    // TODO: This is potentially unsafe
-    if (reason.is_present()) {
-      logger.log_null_terminated(reason.get_value());
+    wait: u64 = 0xFFFFFFFFFFL;
+    while (wait > 0) {
+      wait = wait - 1;
     }
-
-    loader.halt();
+    logger.log_null_terminated("Test3");
+    logger.log_hex("Ticks:" , timer.ticks());
   }
 }

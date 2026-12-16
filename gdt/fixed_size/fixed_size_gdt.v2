@@ -2,6 +2,7 @@
 #import "gdt/common/gdt_entry"
 #import "gdt/common/gdtr"
 #import "main"
+#import "kernel/common/panic"
 
 class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
   table: GlobalDescriptionTableEntry[7];
@@ -68,7 +69,7 @@ class FixedSizeGlobalDescriptorTable impl GlobalDescriptorTable {
 
   mut virtual func get_entry(id: u32) -> &mut GlobalDescriptionTableEntry {
     if (id >= 7)
-      System.panic("Wrong gdt access!");
+      Panic.panic("Wrong gdt access!");
 
     return table[id];
   }
