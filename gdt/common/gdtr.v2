@@ -20,10 +20,12 @@ class GlobalDescriptorTableRegistry impl Loadable {
     this.register.limit = (this.gdt.size() * 8 - 1) as u16;
 
     GlobalDescriptorTableRegistry.set_gdtr(&this.register);
+
     GlobalDescriptorTableRegistry.set_registers(
       this.gdt.get_kernel_code_selector(),
       this.gdt.get_kernel_data_selector()
     );
+
     TaskStateSegment.set_tss(this.gdt.get_tss_selector());
   }
 

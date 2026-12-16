@@ -9,6 +9,7 @@ class DefaultInterruptTable impl InterruptTable {
     i: u32 = 0;
     while (i < 256) {
       present[i] = false;
+      i = i + 1;
     }
   }
 

@@ -52,6 +52,9 @@
 #import "syscalls/fixed_table/fixed_table_syscall_dispatcher"
 #import "syscalls/interrupt_transport/interrupt_syscall_transport"
 #import "syscalls/paged_caller_memory/paged_caller_memory"
+#import "kernel/halting_panic_hander/halting_panic_handler"
+#import "kernel/common/panic_handler"
+#import "kernel/common/panic"
 
 // TODO: Replace all with inline types
 class System {
@@ -81,6 +84,8 @@ class System {
   static caller_memory: CallerMemory;
   static syscall_dispatcher: SyscallDispatcher;
   static syscall_transport: SyscallTransport;
+  static panic_handler: PanicHandler;
+  static fatal_exception_handler: FatalExceptionHandler;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -108,8 +113,12 @@ class System {
     syscall_dispatcher = new FixedTableSyscallDispatcher();
     syscall_transport = new InterruptSyscallTransport();
     caller_memory = new PagedCallerMemory();
+    panic_handler = new HaltingPanicHandler();
+    fatal_exception_handler = new FatalExceptionHandler();
 
     loader.load();
+
+    Panic.install(&mut System.panic_handler);
   }
 
   static func post_init() -> void {
@@ -119,18 +128,27 @@ class System {
     tss.load();
     gdt.load();
     gdtr.load();
+    interrupt_table.load();
     syscall_transport.load();
+    fatal_exception_handler.load();
 
-    count: u32 = 0;
 
-    view: ArrayView<&MemoryMapEntry> = loader.get_memory_map().entries;
+    count: &Optional<u32> = 0 as &Optional<u32>;
+    count.value = 69;
+    te: u32 = count.get_value_unsafe();
 
-    data: u8[5] = new u8[5]();
+    logger.log_null_terminated("Test2");
 
-    logger.log_null_terminated("Test");
+   // count: u32 = 0;
 
-    t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
-    paging_pair: Pair<&mut PML4, &mut PhysicalPML4> = paging_factory.create();
+   // view: ArrayView<&MemoryMapEntry> = loader.get_memory_map().entries;
+
+   // data: u8[5] = new u8[5]();
+
+   // logger.log_null_terminated("Test");
+
+   // t: &mut PML4 = System.physical_map.physical_to_virtual(System.pmm.alloc_aligned()) as &mut PML4;
+   // paging_pair: Pair<&mut PML4, &mut PhysicalPML4> = paging_factory.create();
 
 
 //    logger.log(System.loader.get_page_table() as u64);
@@ -158,9 +176,9 @@ class System {
 //
 //    logger.log(test2[0] as i32);
 
-    process: Process = process_factory.create();
+    //process: Process = process_factory.create();
 
-    blabla();
+    //blabla();
   }
 
   static func blabla() -> void {

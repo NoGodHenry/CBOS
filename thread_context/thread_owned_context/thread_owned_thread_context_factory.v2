@@ -3,7 +3,7 @@
 #import "thread_context/common/thread_context_factory"
 
 class ThreadOwnedThreadContextFactory impl ThreadContextFactory {
-  virtual func create() -> ThreadContext { // TODO: replace inline
+  virtual func create() -> ThreadContext {
     return new ThreadOwnedThreadContext(
       System.register_data_factory.create()
     );
