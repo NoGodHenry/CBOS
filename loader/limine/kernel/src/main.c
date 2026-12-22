@@ -47,46 +47,41 @@ void SystemFont_populate_font_static_1_(const char*);
 
 extern const char fontdata_8x16[4096];
 
-extern void LimineLoader_halt_program_static_0() {
-    hcf();
-}
-
-extern unsigned long LimineLoader_get_hhdm_static_0() {
+unsigned long LimineLoader_get_hhdm_static_0() {
     if (hhdm_request.response == NULL) {
         hcf();
     }
+
     if (hhdm_request.response->offset != (hhdm_request.response->offset & ~4095)) {
       hcf();
-     }
+    }
+
     return hhdm_request.response->offset;
 }
 
-extern unsigned long LimineLoader_get_page_address_static_0() {
+unsigned long LimineLoader_get_page_address_static_0() {
   unsigned long cr3;
   asm volatile ("mov %%cr3, %0": "=r"(cr3));
   return (cr3 & ~4095);
 }
 
-extern void PML4_flush_paging_static_1(void *page) {
-	__asm__ volatile ("invlpg (%0)" :: "r" (page) : "memory");
-}
-
-extern void Paging_set_page_address_static_1(unsigned long addr) {
-  unsigned long phys_addr = addr;
-  __asm__ volatile ("mov %0, %%cr3" :: "r"(phys_addr) : "memory");
-}
-
-extern void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {
+void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {
   memset(ptr, value, length);
 }
 
-extern void Unsafe_memory_copy_static_3(void* destination, void* source, unsigned long length) {
+void Unsafe_memory_copy_static_3(void* destination, void* source, unsigned long length) {
   memcpy(destination, source, length);
 }
 
-//void BumpPhysicalMemoryManager_print_num_static_1(long);
-extern void BumpPhysicalMemoryManager_pointer_print_static_1(void* address) {
-  //BumpPhysicalMemoryManager_print_num_static_1((long) address) ;
+void System_syscall_like_static_1(int id) {
+   int result;
+
+   __asm__ volatile (
+       "int $0x80"
+       : "=a"(result)
+       : "0"(0), "b"(2), "c"(3), "d"(4)
+       : "memory", "cc"
+   );
 }
 
 void kmain(void) {

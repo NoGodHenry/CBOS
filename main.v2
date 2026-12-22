@@ -45,7 +45,6 @@
 #import "memory/paging/four_level/four_level_paging"
 #import "cpu/x86_64/x86_64_port_io"
 #import "interrupt/default/default_interrupt_table"
-#import "syscalls/fixed_table/fixed_table_syscall_dispatcher"
 #import "syscalls/common/syscall_transport"
 #import "syscalls/common/syscall_dispatcher"
 #import "syscalls/common/caller_memory"
@@ -58,6 +57,8 @@
 #import "timer/common/timer"
 #import "timer/pit/programmable_interval_timer"
 #import "interrupt/pic8259/legacy_pic"
+#import "fs/common/file_system"
+#import "syscalls/basic_handler/syscall_sleep_handler"
 
 class TestTimer impl TickListener {
   mut virtual func on_tick(ticks: u64) -> void {
@@ -97,6 +98,8 @@ class System {
   static fatal_exception_handler: FatalExceptionHandler;
   static interrupt_controller: InterruptController;
   static timer: Timer;
+  static file_system: FileSystem;
+  static sleep_syscall: SyscallHandler;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -128,6 +131,7 @@ class System {
     fatal_exception_handler = new FatalExceptionHandler();
     interrupt_controller = new LegacyPic();
     timer = new ProgrammableIntervalTimer(100);
+    sleep_syscall = new SyscallSleepHandler();
 
     loader.load();
 
@@ -149,11 +153,18 @@ class System {
 
     logger.log_null_terminated("Test2");
 
-    wait: u64 = 0xFFFFFFFFFFL;
-    while (wait > 0) {
-      wait = wait - 1;
-    }
     logger.log_null_terminated("Test3");
     logger.log_hex("Ticks:" , timer.ticks());
+
+    syscall_dispatcher.register(0 as u64,&mut sleep_syscall);
+
+    bal(0);
+    syscall_like(0);
+
+  }
+
+  static native func syscall_like(id: u32) -> void;
+  static func bal(id: u32) -> i32 {
+    return 0;
   }
 }

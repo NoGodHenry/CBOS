@@ -1,0 +1,9 @@
+#import "syscalls/common/syscall_handler"
+#import "main"
+
+class SyscallSleepHandler impl SyscallHandler {
+
+  mut virtual func handle(request: &mut SyscallRequest) -> void {
+    System.logger.log_null_terminated("Handling syscall");
+  }
+}

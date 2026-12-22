@@ -1,0 +1,8 @@
+#import "object/common/kernel_object"
+#import "common/optional"
+
+inline interface DescriptorTable<T> {
+  mut virtual func insert(object: &mut KernelObject) -> Optional<T>;
+  mut virtual func lookup(id: T) -> Optional<&mut KernelObject>;
+  mut virtual func remove(id: T) -> Optional<&mut KernelObject>;
+}

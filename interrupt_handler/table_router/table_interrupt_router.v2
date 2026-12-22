@@ -34,9 +34,13 @@ class TableInterruptRouter impl InterruptRouter {
   virtual func handle(frame: &InterruptFrame) -> void {
     vector: u64 = frame.exception;
 
+    System.logger.log_hex("handling interrupt ", vector);
+    System.logger.log_hex("handling interrupt ", frame.rax);
+
     if (vector < 256L) {
       index: u32 = vector as u32;
       if (this.slots[index].is_present()) {
+        System.logger.log_hex("calling handler ", vector);
         this.slots[index].get_value_unsafe().handle(frame);
         return;
       }

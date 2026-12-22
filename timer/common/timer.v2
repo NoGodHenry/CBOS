@@ -5,4 +5,5 @@ inline interface Timer extends Loadable {
   virtual func frequency() -> u32;
   virtual func ticks() -> u64;
   mut virtual func set_listener(listener: &mut TickListener) -> void;
+  virtual func sleep_ticks(count: u64) -> void;
 }

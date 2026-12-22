@@ -1,0 +1,45 @@
+#import "block/common/block_device"
+#import "common/array"
+
+class RamDisk impl BlockDevice {
+  region: ArrayView<u8>;
+
+  new(region: ArrayView<u8>) {
+    if (region.size() < 512) {
+      Panic.panic("Small memory region");
+    }
+
+    this.region = region;
+  }
+
+  virtual func block_size() -> u32 {
+    return 512;
+  }
+
+  virtual func block_count() -> u64 {
+    return this.region.size / 512;
+  }
+
+  func in_range(first: u64, count: u32) -> bool {
+    total: u64 = this.block_count();
+    return first <= total && (count as u64) <= total - first;
+  }
+
+  mut virtual func read_blocks(first: u64, count: u32, buffer: u64) -> bool {
+    if (!this.in_range(first, count)) {
+      return false;
+    }
+
+    Unsafe.memory_copy(buffer, this.region.data + first * 512, (count as u64) * 512);
+    return true;
+  }
+
+  mut virtual func write_blocks(first: u64, count: u32, buffer: u64) -> bool {
+    if (!this.in_range(first, count)) {
+      return false;
+    }
+
+    Unsafe.memory_copy(this.region.data + first * 512, buffer, (count as u64) * 512);
+    return true;
+  }
+}

@@ -9,7 +9,7 @@
 class ProgrammableIntervalTimer impl Timer, InterruptHandler {
   hz: u32;
   tick_count: u64;
-  listener: &mut TickListener;
+  listener: Optional<&mut TickListener>;
   has_listener: bool;
 
   new(hz: u32) {
@@ -44,17 +44,24 @@ class ProgrammableIntervalTimer impl Timer, InterruptHandler {
   }
 
   mut virtual func set_listener(listener: &mut TickListener) -> void {
-    this.listener = listener;
+    this.listener = new Optional<&mut TickListener>(listener);
     this.has_listener = true;
   }
 
   mut virtual func handle(frame: &InterruptFrame) -> void {
     this.tick_count = (this.tick_count + 1) as u64;
     System.interrupt_controller.end_of_interrupt(0);
-    System.logger.log_null_terminated("Tick");
 
-    if (this.has_listener) {
-      //this.listener.on_tick(this.tick_count);
+    if (this.listener.is_present()) {
+      this.listener.get_value_unsafe().on_tick(this.tick_count);
+    }
+  }
+
+  virtual func sleep_ticks(count: u64) -> void {
+    target: u64 = this.tick_count + count;
+
+    while (this.tick_count < target) {
+      System.cpu.enable_interrupts_and_wait();
     }
   }
 }

@@ -1,0 +1,13 @@
+#import "descriptor/common/descriptor_object"
+
+class IndexedDescriptorObject impl DescriptorObject {
+  id: u32;
+
+  new(id: u32) {
+    this.id = id;
+  }
+
+  virtual func id() -> u32 {
+    return this.id;
+  }
+}

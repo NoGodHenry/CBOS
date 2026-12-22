@@ -1,0 +1,35 @@
+#import "fs/common/file_system"
+
+class MemoryFileSystem impl FileSystem {
+ virtual func root() -> Node {
+
+  }
+
+  virtual func lookup(directory: i32, name: String) -> Optional<u32> {
+
+  }
+
+  mut virtual func create(directory: i32, name: String, kind: u32) -> Optional<Node> {
+
+  }
+
+  virtual func read(node: Node, offset: u64, buffer: u64, length: u64) -> Optional<u64> {
+
+  }
+
+  mut virtual func write(node: Node, offset: u64, buffer: u64, length: u64) -> Optional<u64> {
+
+  }
+
+  virtual func size(node: Node) -> Optional<u64> {
+
+  }
+
+  virtual func kind(node: Node) -> Optional<u32> {
+
+  }
+
+  virtual func child_at(directory: i32, index: u32, name_buffer: u64, capacity: u64) -> Optional<u64> {
+
+  }
+}

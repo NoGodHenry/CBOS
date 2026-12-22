@@ -25,6 +25,7 @@ class HaltingPanicHandler impl PanicHandler {
     }
 
     System.logger.log(&buffer, count);
+
     System.cpu.halt();
   }
 }

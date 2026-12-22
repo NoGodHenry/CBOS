@@ -30,10 +30,6 @@ class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
     System.post_init();
   }
 
-  virtual func halt() -> void {
-    halt_program();
-  }
-
   mut func set_framebuffer(array: &mut u32[], width: u32, height: u32) -> void {
     this.framebuffer = new LimineFramebuffer(array, width, height);
   }
@@ -63,7 +59,6 @@ class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
     System.logger.log(value);
   }
 
-  static native func halt_program() -> void;
   static native func get_page_address() -> u64;
   static native func get_hhdm() -> u64;
 }

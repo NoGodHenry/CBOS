@@ -22,7 +22,7 @@ class FixedTableSyscallDispatcher impl SyscallDispatcher {
   mut virtual func register(number: u64, handler: &mut SyscallHandler) -> void {
     limit: u64 = FixedTableSyscallDispatcher.slot_count() as u64;
     if (number >= limit) {
-      return;
+      Panic.panic("Invalid syscall id");
     }
 
     this.slots[number as u32] = new Optional<&mut SyscallHandler>(handler);
@@ -30,11 +30,15 @@ class FixedTableSyscallDispatcher impl SyscallDispatcher {
 
   mut virtual func dispatch(request: &mut SyscallRequest) -> void {
     limit: u64 = FixedTableSyscallDispatcher.slot_count() as u64;
+      System.logger.log_hex("handlign ", limit);
+      System.logger.log_hex("handlign ", request.number);
 
     if (request.number < limit) {
       index: u32 = request.number as u32;
+      System.logger.log_null_terminated("handlign");
 
       if (this.slots[index].is_present()) {
+        System.logger.log_null_terminated("present");
         this.slots[index].get_value_unsafe().handle(request);
         return;
       }

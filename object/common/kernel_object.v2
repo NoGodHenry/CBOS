@@ -1,0 +1,9 @@
+#import "object/common/rights"
+inline interface KernelObject {
+  virtual func rights() -> Rights;
+
+  mut virtual func read(buffer: u64, length: u64) -> i64;
+  mut virtual func write(buffer: u64, length: u64) -> i64;
+  mut virtual func seek(offset: i64, whence: u32) -> i64;
+  mut virtual func close() -> void;
+}

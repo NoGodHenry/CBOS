@@ -1,0 +1,7 @@
+inline interface Rights {
+  virtual func none() -> bool;
+  virtual func read() -> bool;
+  virtual func write() -> bool;
+  virtual func seek() -> bool;
+  virtual func all() -> bool;
+}
