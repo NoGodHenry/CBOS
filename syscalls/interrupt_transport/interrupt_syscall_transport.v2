@@ -19,19 +19,19 @@ class InterruptSyscallTransport impl SyscallTransport, InterruptHandler {
 
   mut virtual func handle(frame: &InterruptFrame) -> void {
     request: SyscallRequest = new SyscallRequest();
-    request.number = frame.rax;
-    request.arguments[0] = frame.rdi;
-    request.arguments[1] = frame.rsi;
-    request.arguments[2] = frame.rdx;
-    request.arguments[3] = frame.r10;
-    request.arguments[4] = frame.r8;
-    request.arguments[5] = frame.r9;
+    request.number = frame.rax();
+    request.arguments[0] = frame.rdi();
+    request.arguments[1] = frame.rsi();
+    request.arguments[2] = frame.rdx();
+    request.arguments[3] = frame.r10();
+    request.arguments[4] = frame.r8();
+    request.arguments[5] = frame.r9();
     request.result = 0L;
 
-    System.logger.log(frame.rax);
+    System.logger.log(frame.rax());
     System.logger.log(request.number);
     System.syscall_dispatcher.dispatch(&mut request);
 
-    frame.rax = request.result;
+    frame.rax(request.result);
   }
 }

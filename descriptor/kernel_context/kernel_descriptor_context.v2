@@ -1,13 +1,13 @@
 #import "descriptor/common/descriptor_context"
 
-class KernelDescriptorContext impl DescriptorContext {
-  namespace: DescriptorNamespace;
+class KernelDescriptorContext<T> impl DescriptorContext<T> {
+  namespace: DescriptorNamespace<T>;
 
-  new(namespace: DescriptorNamespace) {
+  new(namespace: DescriptorNamespace<T>) {
     this.namespace = namespace;
   }
 
-  mut virtual func current() -> &mut DescriptorNamespace {
+  mut virtual func current() -> &mut DescriptorNamespace<T> {
     return &mut this.namespace;
   }
 }

@@ -74,49 +74,50 @@ void Unsafe_memory_copy_static_3(void* destination, void* source, unsigned long 
 }
 
 void System_syscall_like_static_1(int id) {
-   int result;
+  int result;
+  long rdi_value = 5;
 
-   __asm__ volatile (
-       "int $0x80"
-       : "=a"(result)
-       : "0"(0), "b"(2), "c"(3), "d"(4)
-       : "memory", "cc"
-   );
+  __asm__ volatile (
+      "int $0x80"
+      : "=a"(result)
+      : "0"(0), "b"(10), "c"(3), "d"(4), "D"(rdi_value)
+      : "memory", "cc"
+  );
 }
 
 void kmain(void) {
-    if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == false) {
-        hcf();
-    }
-
-    if (framebuffer_request.response == NULL
-     || framebuffer_request.response->framebuffer_count < 1) {
-        hcf();
-    }
-
-    SystemFont_populate_font_static_1_(fontdata_8x16);
-
-    LimineLoader_static_load_static_0_();
-
-    for (uint64_t i = 0; i < framebuffer_request.response->framebuffer_count; i++) {
-        struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[i];
-
-        if (framebuffer->memory_model != LIMINE_FRAMEBUFFER_RGB || framebuffer->bpp != 32) {
-            hcf();
-        }
-
-        LimineLoader_set_static_framebuffer_static_3_(framebuffer->address, framebuffer->width, framebuffer->height);
-    }
-
-    if (memmap_request.response->entry_count == 0)
-      hcf();
-
-    LimineLoader_set_static_memory_map_static_2_(memmap_request.response->entries, memmap_request.response->entry_count);
-
-    LimineLoader_post_init_static_0_();
-
-    //LimineLoader_test_static_1(hhdm_request.response->offset);
-    //LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
-
+  if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == false) {
     hcf();
+  }
+
+  if (framebuffer_request.response == NULL
+   || framebuffer_request.response->framebuffer_count < 1) {
+     hcf();
+  }
+
+  SystemFont_populate_font_static_1_(fontdata_8x16);
+
+  LimineLoader_static_load_static_0_();
+
+  for (uint64_t i = 0; i < framebuffer_request.response->framebuffer_count; i++) {
+    struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[i];
+
+    if (framebuffer->memory_model != LIMINE_FRAMEBUFFER_RGB || framebuffer->bpp != 32) {
+      hcf();
+    }
+
+    LimineLoader_set_static_framebuffer_static_3_(framebuffer->address, framebuffer->width, framebuffer->height);
+  }
+
+  if (memmap_request.response->entry_count == 0)
+    hcf();
+
+  LimineLoader_set_static_memory_map_static_2_(memmap_request.response->entries, memmap_request.response->entry_count);
+
+  LimineLoader_post_init_static_0_();
+
+  //LimineLoader_test_static_1(hhdm_request.response->offset);
+  //LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
+
+  hcf();
 }

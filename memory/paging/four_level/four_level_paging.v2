@@ -44,16 +44,17 @@ class FourLevelPaging impl PageMapper {
     pt_index: u32 = ((virtual_address >> 12) & 0x1FF) as u32;
 
     pml4: &mut PageTable = this.table_at(root);
-    pdp_table: &mut PageTable = this.descend(pml4, pml4_index, flags.user);
-    pd_table: &mut PageTable = this.descend(pdp_table, pdp_index, flags.user);
-    pt_table: &mut PageTable = this.descend(pd_table, pd_index, flags.user);
+    pdp_table: &mut PageTable = this.descend(pml4, pml4_index, flags.is_user());
+    pd_table: &mut PageTable = this.descend(pdp_table, pdp_index, flags.is_user());
+    pt_table: &mut PageTable = this.descend(pd_table, pd_index, flags.is_user());
 
     leaf: &mut PageEntry = pt_table.get_page_entry(pt_index);
     leaf.flags = 0;
     leaf.physical_address(physical_address);
-    leaf.writable(flags.writable);
-    leaf.user_accessible(flags.user);
-    leaf.no_execute(!flags.executable);
+    leaf.writable(flags.is_writable());
+    leaf.user_accessible(flags.is_user());
+    leaf.disable_cache(flags.is_cache_disabled());
+    leaf.no_execute(!flags.is_executable());
     leaf.present(true);
 
     if (root == (this.active_root() as u64)) {

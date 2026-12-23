@@ -12,7 +12,7 @@ class AllocateStackTaskStateSegment impl TaskStateSegment {
 
   mut virtual func load() -> void {
     this.entry.clear();
-    this.stack_base = System.kmm.allocate(4096);
+    this.stack_base = System.kmm.allocate(4096 as u64);
     this.entry.rsp0(this.stack_base + 4096);
     this.entry.io_map_base(104 as u16);
   }

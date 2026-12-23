@@ -10,6 +10,10 @@ class PhysicalProxyKernelMemoryManager impl KernelMemoryManager {
     return System.physical_map.physical_to_virtual(System.pmm.alloc_aligned());
   }
 
+  mut virtual func allocate_page() -> u64 {
+    return System.physical_map.physical_to_virtual(System.pmm.alloc_aligned());
+  }
+
   mut virtual func free(ptr: u64) -> void {
     System.pmm.free(System.physical_map.virtual_to_physical(ptr).get_value());
   }

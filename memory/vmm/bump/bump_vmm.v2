@@ -31,7 +31,11 @@ class BumpVirtualMemoryManager impl VirtualMemoryManager {
       Panic.panic("VMM: bad page count");
     }
 
-    flags: MappingFlags = new MappingFlags(true, this.user, false);
+    flags: MappingFlags = MappingFlags.create()
+        .with_user(this.user)
+        .with_executable(false)
+        .with_writable(true);
+
     start: u64 = this.next_address + 4096;
     index: u64 = 0;
 

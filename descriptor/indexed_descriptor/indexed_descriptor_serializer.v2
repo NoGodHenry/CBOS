@@ -4,10 +4,10 @@
 class IndexedDescriptorSerializer impl DescriptorSerializer<IndexedDescriptorObject> {
 
   virtual func serialize(descriptor: IndexedDescriptorObject, frame: &mut InterruptFrame) -> void {
-    frame.rax(descriptor.id);
+    frame.rax(descriptor.id as u64);
   }
 
   virtual func deserialize(frame: &InterruptFrame) -> Optional<IndexedDescriptorObject> {
-    return new Optional<IndexedDescriptorObject>(new IndexedDescriptorObject(frame.rdi));
+    return new Optional<IndexedDescriptorObject>(new IndexedDescriptorObject(frame.rdi() as u32));
   }
 }

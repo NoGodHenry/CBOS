@@ -31,10 +31,13 @@ class LegacyPic impl InterruptController {
     return 32;
   }
 
-  static native func disable_local_apic() -> void;
+  static native func route_pic(svr_ptr: u64, lint0_ptr: u64) -> void;
 
   mut virtual func load() -> void {
-    LegacyPic.disable_local_apic();
+    LegacyPic.route_pic(
+      System.physical_map.physical_to_virtual(0xFEE000F0L),
+      System.physical_map.physical_to_virtual(0xFEE00350L)
+    );
 
     System.ports.write8(LegacyPic.master_command(), 0x11 as u8);
     System.ports.io_wait();

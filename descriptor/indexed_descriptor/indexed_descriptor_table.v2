@@ -31,7 +31,7 @@ class IndexedDescriptorTable impl DescriptorTable<IndexedDescriptorObject> {
 
     old_descriptor: Optional<&mut KernelObject> = descriptors[descriptor.id()];
 
-    descriptors[descriptor.id()] = new Optional<IndexedDescriptorObject>();
+    descriptors[descriptor.id()] = new Optional<&mut KernelObject>();
 
     return old_descriptor;
   }

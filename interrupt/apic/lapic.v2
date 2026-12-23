@@ -1,0 +1,71 @@
+#import "interrupt/common/interrupt_controller"
+#import "memory/paging/common/mapping_flags"
+#import "main"
+
+class Lapic {
+  base: u64;
+
+  new() {
+    this.base = 0 as u64;
+  }
+
+  static func reg_task_priority() -> u64 {
+    return 0x80 as u64;
+  }
+
+  static func reg_eoi() -> u64 {
+    return 0xB0 as u64;
+  }
+
+  static func reg_spurious() -> u64 {
+    return 0xF0 as u64;
+  }
+
+  static func reg_lint0() -> u64 {
+    return 0x350 as u64;
+  }
+
+  static func software_enable() -> u32 {
+    return 1 << 8;
+  }
+
+  static func lvt_masked() -> u32 {
+    return 1 << 16;
+  }
+
+  static func reg_id() -> u64 {
+    return 0x20 as u64;
+  }
+
+  static native func physical_base() -> u64;
+
+  mut func load(spurious_vector: u32) -> void {
+    physical: u64 = Lapic.physical_base();
+    this.base = System.physical_map.physical_to_virtual(physical);
+    System.logger.log_hex("loader root: ", System.loader.get_page_table() as u64);
+    System.logger.log_hex("active root: ", System.page_mapper.active_root() as u64);
+
+    System.page_mapper.map(
+      System.page_mapper.active_root(),
+      this.base,
+      physical,
+      MappingFlags.mmio()
+    );
+
+    this.write(Lapic.reg_task_priority(), 0);
+    this.write(Lapic.reg_lint0(), Lapic.lvt_masked());
+    this.write(Lapic.reg_spurious(), Lapic.software_enable() | spurious_vector);
+  }
+
+  func write(register: u64, value: u32) -> void {
+    Unsafe.write32((this.base + register) as u64, value);
+  }
+
+  func destination() -> u32 {
+    return Unsafe.read32((this.base + Lapic.reg_id()) as u64) & 0xFF000000L;
+  }
+
+  mut func end_of_interrupt() -> void {
+    this.write(Lapic.reg_eoi(), 0);
+  }
+}

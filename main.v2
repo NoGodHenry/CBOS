@@ -59,6 +59,14 @@
 #import "interrupt/pic8259/legacy_pic"
 #import "fs/common/file_system"
 #import "syscalls/basic_handler/syscall_sleep_handler"
+#import "descriptor/common/descriptor_table"
+#import "descriptor/indexed_descriptor/indexed_descriptor_object"
+#import "descriptor/indexed_descriptor/indexed_descriptor_table"
+#import "descriptor/indexed_descriptor/indexed_descriptor_serializer"
+#import "descriptor/common/descriptor_context"
+#import "descriptor/unified/unified_descriptor_namespace"
+#import "descriptor/kernel_context/kernel_descriptor_context"
+#import "interrupt/apic/apic"
 
 class TestTimer impl TickListener {
   mut virtual func on_tick(ticks: u64) -> void {
@@ -100,6 +108,9 @@ class System {
   static timer: Timer;
   static file_system: FileSystem;
   static sleep_syscall: SyscallHandler;
+  static descriptor_table: IndexedDescriptorTable;
+  static descriptor_serializer: IndexedDescriptorSerializer;
+  static descriptor_context: DescriptorContext<IndexedDescriptorObject>;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -129,14 +140,20 @@ class System {
     caller_memory = new PagedCallerMemory();
     panic_handler = new HaltingPanicHandler();
     fatal_exception_handler = new FatalExceptionHandler();
-    interrupt_controller = new LegacyPic();
+    interrupt_controller = new Apic();
     timer = new ProgrammableIntervalTimer(100);
     sleep_syscall = new SyscallSleepHandler();
+
+    descriptor_table = new IndexedDescriptorTable();
+    descriptor_serializer = new IndexedDescriptorSerializer();
+    descriptor_context = new KernelDescriptorContext(new UnifiedDescriptorNamespace(&mut descriptor_table));
 
     loader.load();
 
     Panic.install(&mut System.panic_handler);
   }
+
+  static tick_logger: TestTimer;
 
   static func post_init() -> void {
     physical_map.load();
@@ -146,9 +163,9 @@ class System {
     gdt.load();
     gdtr.load();
     interrupt_table.load();
+    fatal_exception_handler.load();
     interrupt_controller.load();
     syscall_transport.load();
-    fatal_exception_handler.load();
     timer.load();
 
     logger.log_null_terminated("Test2");
@@ -156,11 +173,18 @@ class System {
     logger.log_null_terminated("Test3");
     logger.log_hex("Ticks:" , timer.ticks());
 
+    tick_logger = new TestTimer();
+    //timer.set_listener(&mut System.tick_logger);
+
     syscall_dispatcher.register(0 as u64,&mut sleep_syscall);
+    cpu.enable_interrupts();
+
+    System.logger.log_null_terminated("timer loaded");
 
     bal(0);
     syscall_like(0);
 
+    logger.log_hex("Ticks:" , timer.ticks());
   }
 
   static native func syscall_like(id: u32) -> void;

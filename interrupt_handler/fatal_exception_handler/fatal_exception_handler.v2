@@ -17,14 +17,14 @@ class FatalExceptionHandler impl InterruptHandler, Loadable {
   }
 
   mut virtual func handle(frame: &InterruptFrame) -> void {
-    if (frame.from_user() && FatalExceptionHandler.is_recoverable(frame.exception)) {
-      this.log_user_fault(frame.exception);
+    if (frame.from_user() && FatalExceptionHandler.is_recoverable(frame.exception())) {
+      this.log_user_fault(frame.exception());
       this.log_details(frame);
       //System.scheduler.exit_current(-1 as i64);
       return;
     }
 
-    this.log_name(frame.exception);
+    this.log_name(frame.exception());
     this.log_details(frame);
     Panic.panic("fatal exception");
   }
@@ -34,10 +34,10 @@ class FatalExceptionHandler impl InterruptHandler, Loadable {
   }
 
   func log_details(frame: &mut InterruptFrame) -> void {
-    System.logger.log_hex("vector ", frame.exception);
-    System.logger.log_hex("error code ", frame.error_code);
-    System.logger.log_hex("rip ", frame.rip);
-    if (frame.exception == 14L) {
+    System.logger.log_hex("vector ", frame.exception());
+    System.logger.log_hex("error code ", frame.error_code());
+    System.logger.log_hex("rip ", frame.rip());
+    if (frame.exception() == 14L) {
       System.logger.log_hex("fault address ", System.cpu.fault_address());
     }
   }

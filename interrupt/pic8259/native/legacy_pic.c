@@ -1,8 +1,4 @@
-void LegacyPic_disable_local_apic_static_0(void) {
-  unsigned int low, high;
-  __asm__ volatile ("rdmsr" : "=a"(low), "=d"(high) : "c"(0x1B));
-
-  low &= ~(1U << 11);
-
-  __asm__ volatile ("wrmsr" :: "a"(low), "d"(high), "c"(0x1B));
+void LegacyPic_route_pic_static_2(unsigned int *svr, unsigned int *lint0) {
+  *svr = 0x1FF;
+  *lint0 = 0x700;
 }

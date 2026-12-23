@@ -4,6 +4,8 @@
 class SyscallSleepHandler impl SyscallHandler {
 
   mut virtual func handle(request: &mut SyscallRequest) -> void {
-    System.logger.log_null_terminated("Handling syscall");
+    System.logger.log_null_terminated("asdddasd");
+    System.timer.sleep_ticks(500 as u64);
+    System.logger.log(request.arguments[0]);
   }
 }

@@ -1,27 +1,116 @@
 class MappingFlags {
-  writable: bool;
-  user: bool;
-  executable: bool;
+  bits: u32;
 
-  new(writable: bool, user: bool, executable: bool) {
-    this.writable = writable;
-    this.user = user;
-    this.executable = executable;
+  new(bits: u32) {
+    this.bits = bits;
   }
 
-  func with_writable(writable: bool) -> MappingFlags {
-    return new MappingFlags(writable, this.user, this.executable);
+  static func writable_bit() -> u32 {
+    return 1 << 0;
   }
 
-  func with_user(user: bool) -> MappingFlags {
-    return new MappingFlags(this.writable, user, this.executable);
+  static func user_bit() -> u32 {
+    return 1 << 1;
   }
 
-  func with_executable(executable: bool) -> MappingFlags {
-    return new MappingFlags(this.writable, this.user, executable);
+  static func executable_bit() -> u32 {
+    return 1 << 2;
   }
 
-  func create() -> MappingFlags {
-    return new MappingFlags(false, false, false);
+  static func write_through_bit() -> u32 {
+    return 1 << 3;
+  }
+
+  static func cache_disabled_bit() -> u32 {
+    return 1 << 4;
+  }
+
+  static func write_combining_bit() -> u32 {
+    return 1 << 5;
+  }
+
+  static func global_bit() -> u32 {
+    return 1 << 6;
+  }
+
+  static func create() -> MappingFlags {
+    return new MappingFlags(0);
+  }
+
+  static func mmio() -> MappingFlags {
+    return MappingFlags.create()
+      .with_writable(true)
+      .with_write_through(true)
+      .with_cache_disabled(true);
+  }
+
+  func with(bit: u32, enabled: bool) -> MappingFlags {
+    cleared: u32 = this.bits - (this.bits & bit);
+
+    if (enabled) {
+      return new MappingFlags(cleared | bit);
+    }
+
+    return new MappingFlags(cleared);
+  }
+
+  func has(bit: u32) -> bool {
+    return (this.bits & bit) != 0;
+  }
+
+  func with_writable(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.writable_bit(), enabled);
+  }
+
+  func with_user(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.user_bit(), enabled);
+  }
+
+  func with_executable(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.executable_bit(), enabled);
+  }
+
+  func with_write_through(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.write_through_bit(), enabled);
+  }
+
+  func with_cache_disabled(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.cache_disabled_bit(), enabled);
+  }
+
+  func with_write_combining(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.write_combining_bit(), enabled);
+  }
+
+  func with_global(enabled: bool) -> MappingFlags {
+    return this.with(MappingFlags.global_bit(), enabled);
+  }
+
+  func is_writable() -> bool {
+    return this.has(MappingFlags.writable_bit());
+  }
+
+  func is_user() -> bool {
+    return this.has(MappingFlags.user_bit());
+  }
+
+  func is_executable() -> bool {
+    return this.has(MappingFlags.executable_bit());
+  }
+
+  func is_write_through() -> bool {
+    return this.has(MappingFlags.write_through_bit());
+  }
+
+  func is_cache_disabled() -> bool {
+    return this.has(MappingFlags.cache_disabled_bit());
+  }
+
+  func is_write_combining() -> bool {
+    return this.has(MappingFlags.write_combining_bit());
+  }
+
+  func is_global() -> bool {
+    return this.has(MappingFlags.global_bit());
   }
 }
