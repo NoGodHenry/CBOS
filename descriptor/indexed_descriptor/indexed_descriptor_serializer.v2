@@ -1,13 +1,15 @@
 #import "descriptor/common/descriptor_serializer"
 #import "descriptor/indexed_descriptor/indexed_descriptor_object"
 
-class IndexedDescriptorSerializer impl DescriptorSerializer<IndexedDescriptorObject> {
+class IndexedDescriptorSerializer impl DescriptorSerializer {
 
-  virtual func serialize(descriptor: IndexedDescriptorObject, frame: &mut InterruptFrame) -> void {
-    frame.rax(descriptor.id as u64);
+  virtual func serialize(descriptor: DescriptorObject, frame: ArrayMutableView<u64>) -> void {
+    indexed_descriptor: IndexedDescriptorObject = descriptor as IndexedDescriptorObject;
+
+    frame.set(0, indexed_descriptor.id() as u64);
   }
 
-  virtual func deserialize(frame: &InterruptFrame) -> Optional<IndexedDescriptorObject> {
-    return new Optional<IndexedDescriptorObject>(new IndexedDescriptorObject(frame.rdi() as u32));
+  virtual func deserialize(frame: ArrayView<u64>) -> Optional<DescriptorObject> {
+    return new Optional<DescriptorObject>(new IndexedDescriptorObject(frame.get_at(0) as u32));
   }
 }

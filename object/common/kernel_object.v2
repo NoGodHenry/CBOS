@@ -1,4 +1,5 @@
 #import "object/common/rights"
+
 inline interface KernelObject {
   virtual func rights() -> Rights;
 

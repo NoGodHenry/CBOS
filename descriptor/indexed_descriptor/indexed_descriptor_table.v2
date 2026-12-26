@@ -1,37 +1,41 @@
 #import "descriptor/common/descriptor_table"
 #import "descriptor/indexed_descriptor/indexed_descriptor_object"
 
-class IndexedDescriptorTable impl DescriptorTable<IndexedDescriptorObject> {
+class IndexedDescriptorTable impl DescriptorTable {
   descriptors: Optional<&mut KernelObject>[64];
 
-  mut virtual func insert(object: &mut KernelObject) -> Optional<IndexedDescriptorObject> {
+  mut virtual func insert(object: &mut KernelObject) -> Optional<DescriptorObject> {
     index: u32 = 0;
     while (index < 64) {
       if (descriptors[index].is_empty()) {
         descriptors[index] = new Optional<&mut KernelObject>(object);
-        return new Optional<IndexedDescriptorObject>(new IndexedDescriptorObject(index));
+        return new Optional<DescriptorObject>(new IndexedDescriptorObject(index));
       }
 
       index = index + 1;
     }
 
-    return new Optional<IndexedDescriptorObject>();
+    return new Optional<DescriptorObject>();
   }
 
-  mut virtual func lookup(descriptor: IndexedDescriptorObject) -> Optional<&mut KernelObject> {
-    if (descriptor.id() >= 64)
+  mut virtual func lookup(descriptor: DescriptorObject) -> Optional<&mut KernelObject> {
+    indexed_descriptor: IndexedDescriptorObject = descriptor as IndexedDescriptorObject;
+
+    if (indexed_descriptor.id() >= 64)
       return new Optional<&mut KernelObject>();
 
-    return descriptors[descriptor.id()];
+    return descriptors[indexed_descriptor.id()];
   }
 
-  mut virtual func remove(descriptor: IndexedDescriptorObject) -> Optional<&mut KernelObject> {
-    if (descriptor.id() >= 64)
+  mut virtual func remove(descriptor: DescriptorObject) -> Optional<&mut KernelObject> {
+    indexed_descriptor: IndexedDescriptorObject = descriptor as IndexedDescriptorObject;
+
+    if (indexed_descriptor.id() >= 64)
       return new Optional<&mut KernelObject>();
 
-    old_descriptor: Optional<&mut KernelObject> = descriptors[descriptor.id()];
+    old_descriptor: Optional<&mut KernelObject> = descriptors[indexed_descriptor.id()];
 
-    descriptors[descriptor.id()] = new Optional<&mut KernelObject>();
+    descriptors[indexed_descriptor.id()] = new Optional<&mut KernelObject>();
 
     return old_descriptor;
   }

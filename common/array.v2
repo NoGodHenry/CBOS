@@ -15,8 +15,25 @@ class ArrayView<P> {
 
     return data[index];
   }
+}
 
-  func set(index: u32, value: P) -> void {
+class ArrayMutableView<P> {
+  data: &mut P[];
+  size: u32;
+
+  new(data: &mut P[], size: u32) {
+    this.data = data;
+    this.size = size;
+  }
+
+  func get_at(index: u32) -> P {
+    if (index < 0 || index > size)
+      Panic.panic("Out of bounds read");
+
+    return data[index];
+  }
+
+  mut func set(index: u32, value: P) -> void {
     if (index < 0 || index > size)
       Panic.panic("Out of bounds write");
 

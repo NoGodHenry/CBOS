@@ -11,6 +11,7 @@
 #import "memory/vmm/bump/bump_vmm"
 #import "memory/vmm/bump/bump_vmm_factory"
 #import "memory/kmm/common/kmm"
+#import "syscalls/basic_handler/syscall_open_handler"
 #import "memory/kmm/pmm_proxy/pmm_proxy_kmm"
 #import "common/pair"
 #import "memory/paging/common/paging_factory"
@@ -108,9 +109,9 @@ class System {
   static timer: Timer;
   static file_system: FileSystem;
   static sleep_syscall: SyscallHandler;
-  static descriptor_table: IndexedDescriptorTable;
+  static open_syscall: SyscallHandler;
   static descriptor_serializer: IndexedDescriptorSerializer;
-  static descriptor_context: DescriptorContext<IndexedDescriptorObject>;
+  static descriptor_context: DescriptorContext;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -143,10 +144,10 @@ class System {
     interrupt_controller = new Apic();
     timer = new ProgrammableIntervalTimer(100);
     sleep_syscall = new SyscallSleepHandler();
+    open_syscall = new SyscallOpenHandler();
 
-    descriptor_table = new IndexedDescriptorTable();
     descriptor_serializer = new IndexedDescriptorSerializer();
-    descriptor_context = new KernelDescriptorContext(new UnifiedDescriptorNamespace(&mut descriptor_table));
+    descriptor_context = new KernelDescriptorContext(new UnifiedDescriptorNamespace(new IndexedDescriptorTable()));
 
     loader.load();
 
@@ -155,36 +156,62 @@ class System {
 
   static tick_logger: TestTimer;
 
+
+  static func debug(message: &u8[]) -> void {
+    System.logger.log_null_terminated(message);
+  }
+
+  static func check_context(step: &u8[]) -> void {
+    System.logger.log_null_terminated(step);
+    System.logger.log_hex("  context vtable: ", System.descriptor_context as u64);
+  }
+
   static func post_init() -> void {
     physical_map.load();
     graphics.load();
+    System.check_context("graphics loaded");
+
     pmm.load();
+    System.check_context("pmm loaded");
+
     tss.load();
     gdt.load();
     gdtr.load();
+    System.check_context("gdt loaded");
+
     interrupt_table.load();
     fatal_exception_handler.load();
+    System.check_context("idt loaded");
+
     interrupt_controller.load();
+    System.check_context("apic loaded");
+
     syscall_transport.load();
+    System.check_context("syscall transport loaded");
+
     timer.load();
-
-    logger.log_null_terminated("Test2");
-
-    logger.log_null_terminated("Test3");
-    logger.log_hex("Ticks:" , timer.ticks());
+    System.check_context("timer loaded");
 
     tick_logger = new TestTimer();
     //timer.set_listener(&mut System.tick_logger);
 
-    syscall_dispatcher.register(0 as u64,&mut sleep_syscall);
+    System.debug("registering sleep");
+    syscall_dispatcher.register(0 as u64, &mut sleep_syscall);
+
+    System.debug("registering open");
+    syscall_dispatcher.register(1 as u64, &mut open_syscall);
+
+    System.debug("enabling interrupts");
     cpu.enable_interrupts();
 
-    System.logger.log_null_terminated("timer loaded");
-
-    bal(0);
+    System.debug("calling syscall");
     syscall_like(0);
 
-    logger.log_hex("Ticks:" , timer.ticks());
+
+    System.debug("entering loop");
+    while (true) {
+      cpu.enable_interrupts_and_wait();
+    }
   }
 
   static native func syscall_like(id: u32) -> void;

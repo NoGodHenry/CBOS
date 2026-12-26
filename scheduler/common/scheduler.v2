@@ -1,0 +1,20 @@
+#import "common/loadable"
+#import "timer/common/tick_listener"
+#import "thread/common/thread"
+
+interface Scheduler extends Loadable, TickListener {
+  mut virtual func spawn(thread: &mut Thread) -> i32;
+
+  // All current thread dependent
+  mut virtual func yield_now() -> void;
+  mut virtual func sleep(ticks: u64) -> void;
+  mut virtual func exit_current(code: i64) -> void;
+
+  virtual func current_id() -> i32;
+
+  // trampoline
+  mut virtual func run_current() -> void;
+
+  // should never return
+  mut virtual func start() -> void;
+}

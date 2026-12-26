@@ -1,9 +1,0 @@
-#import "fs/common/node"
-
-class MemoryNode impl Node {
-  id: u32;
-
-  new(id: u32) {
-    this.id = id;
-  }
-}

@@ -1,7 +1,52 @@
-inline interface Rights {
-  virtual func none() -> bool;
-  virtual func read() -> bool;
-  virtual func write() -> bool;
-  virtual func seek() -> bool;
-  virtual func all() -> bool;
+class Rights {
+  bits: u32;
+
+  new(bits: u64) {
+    this.bits = bits;
+  }
+
+  static func create() -> Rights {
+    return new Rights(0 as u64);
+  }
+
+  func with_read(enabled: bool) -> Rights {
+    if (enabled) {
+      return new Rights(bits | 1L);
+    }
+    return new Rights(bits & 0xFFFFFFFEL);
+  }
+
+  func with_write(enabled: bool) -> Rights {
+    if (enabled) {
+      return new Rights(bits | 2L);
+    }
+    return new Rights(bits & 0xFFFFFFFDL);
+  }
+
+  func with_seek(enabled: bool) -> Rights {
+    if (enabled) {
+      return new Rights(bits | 4L);
+    }
+    return new Rights(bits & 0xFFFFFFFBL);
+  }
+
+  func none() -> bool {
+    return bits == 0;
+  }
+
+  func read() -> bool {
+    return (bits & 1) != 0;
+  }
+
+  func write() -> bool {
+    return (bits & 2) != 0;
+  }
+
+  func seek() -> bool {
+    return (bits & 4) != 0;
+  }
+
+  func all() -> bool {
+    return (bits & 7) == 7;
+  }
 }

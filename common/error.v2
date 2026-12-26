@@ -1,0 +1,8 @@
+class Error<T> {
+  error_value: T;
+
+  new(value: T) {
+
+  }
+
+}
