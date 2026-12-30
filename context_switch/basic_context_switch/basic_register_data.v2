@@ -1,0 +1,26 @@
+class BasicRegisterData {
+
+  static func prepare(stack_top: u64) -> u64 {
+    pointer: u64 = stack_top - 72L;
+    slots: &mut u64[] = pointer as &mut u64[];
+    index: u32 = 0;
+
+    while (index < 6) {
+      slots[index] = 0L;
+      index = index + 1;
+    }
+
+    slots[6] = 2L;
+    slots[7] = BasicRegisterData.trampoline_address();
+    slots[8] = 0L;
+
+    return pointer;
+  }
+
+  static func handle_trampoline() -> void {
+    System.scheduler.run_current();
+  }
+
+  static native func switch_stacks(slot: u64, next: u64) -> void;
+  static native func trampoline_address() -> u64;
+}

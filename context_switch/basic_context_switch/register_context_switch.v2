@@ -1,0 +1,28 @@
+#import "memory/paging/common/physical_pml4"
+#import "context_switch/common/context_switch"
+#import "context_switch/basic_context_switch/basic_register_data"
+
+class RegisterContextSwitch impl ContextSwitch {
+  mut virtual func switch(source: &mut Thread, destination: &mut Thread) -> void {
+    root: &mut PhysicalPML4 = address_space().pml4_table().get_second();
+    active: &mut PhysicalPML4 = System.page_mapper.active_root();
+
+    if ((root as u64) != (active as u64)) {
+      System.page_mapper.activate(root);
+    }
+
+    System.tss.set_kernel_stack(destination.kernel_stack_top());
+
+    BasicRegisterData.switch_stacks(source.stack_top_slot(), destination.stack_top());
+  }
+
+  mut virtual func prepare(source: &mut Thread) -> void {
+    source.set_stack_top(BasicRegisterData.prepare(source.stack_top()));
+  }
+
+  virtual func enter_user(entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void {
+    RegisterContextSwitch.native_enter_user(entry, user_stack, code_selector, data_selector);
+  }
+
+  static native func native_enter_user(rip: u64, rsp: u64, cs: u64, ss: u64) -> void;
+}

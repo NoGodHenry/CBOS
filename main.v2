@@ -20,8 +20,6 @@
 #import "memory/physical_map/hhdm/hhdm"
 #import "address_space/common/address_space"
 #import "address_space/common/address_space_factory"
-#import "register_data/common/registry_data_factory"
-#import "register_data/basic_register_data/basic_register_data_factory"
 #import "process/basic/basic_process_factory"
 #import "process/basic/basic_process"
 #import "address_space/paged_fragmented/paged_fragmented_address_space"
@@ -29,10 +27,6 @@
 #import "address_space/common/address_space_factory"
 #import "address_space/common/address_space"
 #import "thread/process_owned/process_owned_thread_factory"
-#import "thread_context/common/thread_context"
-#import "thread_context/common/thread_context_factory"
-#import "thread_context/thread_owned_context/thread_owned_thread_context_factory"
-#import "context_switch/register_context_switch/register_context_switch"
 #import "context_switch/common/context_switch"
 #import "gdt/fixed_size/fixed_size_gdt"
 #import "tss/allocate_stack/allocate_stack_tss"
@@ -58,7 +52,6 @@
 #import "timer/common/timer"
 #import "timer/pit/programmable_interval_timer"
 #import "interrupt/pic8259/legacy_pic"
-#import "fs/common/file_system"
 #import "syscalls/basic_handler/syscall_sleep_handler"
 #import "descriptor/common/descriptor_table"
 #import "descriptor/indexed_descriptor/indexed_descriptor_object"
@@ -68,6 +61,8 @@
 #import "descriptor/unified/unified_descriptor_namespace"
 #import "descriptor/kernel_context/kernel_descriptor_context"
 #import "interrupt/apic/apic"
+#import "context_switch/basic_context_switch/register_context_switch"
+#import "scheduler/common/scheduler"
 
 class TestTimer impl TickListener {
   mut virtual func on_tick(ticks: u64) -> void {
@@ -87,11 +82,9 @@ class System {
   static kmm: KernelMemoryManager;
   static physical_map: HigherHalfDirectMap;
   static address_space_factory: AddressSpaceFactory;
-  static register_data_factory: RegisterDataFactory;
   static thread_factory: ProcessOwnedThreadFactory;
-  static thread_context_factory: ThreadOwnedThreadContextFactory;
   static process_factory: BasicProcessFactory;
-  static context_switch: RegisterContextSwitch;
+  static context_switch: ContextSwitch;
   static gdt: GlobalDescriptorTable;
   static gdtr: GlobalDescriptorTableRegistry;
   static tss: TaskStateSegment;
@@ -107,11 +100,11 @@ class System {
   static fatal_exception_handler: FatalExceptionHandler;
   static interrupt_controller: InterruptController;
   static timer: Timer;
-  static file_system: FileSystem;
   static sleep_syscall: SyscallHandler;
   static open_syscall: SyscallHandler;
   static descriptor_serializer: IndexedDescriptorSerializer;
   static descriptor_context: DescriptorContext;
+  static scheduler: Scheduler;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -124,8 +117,6 @@ class System {
     physical_map = new HigherHalfDirectMap();
     vmm_factory = new BumpVirtualMemoryManagerFactory();
     address_space_factory = new PagedFragmentedAddressSpaceFactory();
-    register_data_factory = new BasicRegisterDataFactory();
-    thread_context_factory = new ThreadOwnedThreadContextFactory();
     process_factory = new BasicProcessFactory();
     context_switch = new RegisterContextSwitch();
     gdt = new FixedSizeGlobalDescriptorTable();

@@ -1,0 +1,73 @@
+#import "process/common/process_loader"
+#import "common/optional"
+#import "object/common/kernel_object"
+#import "memory/paging/common/mapping_flags"
+#import "main"
+
+// PIE only
+// DATA (executable) .... DATA (writable) ..... STACK
+class BasicProgramLoader impl ProgramLoader {
+  mut virtual func load(process: &mut Process, path: String) -> bool {
+    file: Optional<&mut KernelObject> = System.vfs.open(path, OpenFlags.read());
+
+    if (file.is_empty()) {
+      return false;
+    }
+
+    image: &mut KernelObject = file.get_value();
+
+    image_length: u64 = 0;
+    rela_start: u64 = 0;
+    rela_end: u64 = 0;
+    if (image.read((&mut image_length) as u64, 8) != 8
+        || image.read((&mut rela_start) as u64, 8) != 8
+        || image.read((&mut rela_end) as u64, 8) != 8
+        || image_length > 0x20000L
+        || rela_end > image_length
+        || rela_start > rela_end) {
+      image.close();
+      return false;
+    }
+
+    base: u64 = process.address_space().vmm().allocate_pages(
+      32,
+      MappingFlags.create()
+          .with_executable(true)
+          .with_writable(true)
+          .with_user(true)
+    );
+    Unsafe.memory_set(base, 0 as u8, 32 * 4096L);
+
+    ok: bool = image.read(base, image_length) == image_length as i64;
+    image.close();
+    if (!ok) {
+      return false;
+    }
+
+    entry: u64 = base + rela_start;
+    while (entry < base + rela_end) {
+      offset: u64 = Unsafe.read64(entry);
+      info: u64 = Unsafe.read64(entry + 8);
+      addend: u64 = Unsafe.read64(entry + 16);
+      // 8 = R_X86_64_RELATIVE
+      if (info != 8 || offset > 0x20000L - 8) {
+        return false;
+      }
+      Unsafe.write64(base + offset, base + addend);
+      entry = entry + 24;
+    }
+
+    thread: &mut Thread = process.add_thread();
+
+    old_root: &mut PhysicalPML4 = System.page_mapper.active_root();
+    System.page_mapper.activate(process.address_space().pml4_table().get_second());
+
+    Unsafe.memory_set(thread.stack_top(), 0 as u8, 176L);
+
+    thread.set_start_address(base);
+
+    System.page_mapper.activate(old_root);
+
+    return true;
+  }
+}

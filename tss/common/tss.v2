@@ -4,6 +4,7 @@
 inline interface TaskStateSegment extends Loadable {
   mut virtual func get_entry() -> &mut TaskStateSegmentEntry;
   mut virtual func get_ptr() -> u64;
+  mut virtual func set_kernel_stack(top: u64) -> void;
 
   // Does not preserve rax
   static native func _set_tss(selector: u32) -> u32;

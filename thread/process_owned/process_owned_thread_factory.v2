@@ -3,10 +3,15 @@
 
 class ProcessOwnedThreadFactory {
   virtual func create(address_space: &mut AddressSpace) -> Thread {
+    stack_ptr: u64 = address_space.vmm().allocate_pages(8, MappingFlags.create().with_user(true).with_writable(true)) as u64;
+    kernel_ptr: u64 = System.kmm.allocate(8 * 4096, 4096);
+
     return new ProcessOwnedThread(
-       System.thread_context_factory.create(),
        address_space,
-       address_space.vmm().allocate() as u64 // Stack
+       stack_ptr,
+       stack_ptr + 8 * 4096,
+       kernel_ptr,
+       kernel_ptr + 8 * 4096
     );
   }
 }

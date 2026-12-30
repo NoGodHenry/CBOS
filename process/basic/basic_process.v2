@@ -6,11 +6,9 @@
 class BasicProcess impl Process {
   address_space: AddressSpace;
   threads: Optional<Thread>[1];
-  thread_count: u32;
 
   new(address_space: AddressSpace) {
    this.address_space = address_space;
-   this.thread_count = 0;
 
    index: u32 = 0;
    while (index < 1) {
@@ -20,16 +18,44 @@ class BasicProcess impl Process {
   }
 
   // TODO: Add locking, thread removing
-  mut virtual func add_thread(thread: Thread) -> void {
-    this.threads[this.thread_count] = thread;
-    this.thread_count = this.thread_count + 1;
-  }
+  mut virtual func add_thread() -> &mut Thread {
+    state: u64 = System.cpu.save_and_disable_interrupts();
+    slot: Optional<u32> = this.free_slot();
+    if (slot.is_empty()) {
+      Panic.panic("process: thread table full");
+    }
 
+    index: u32 = slot.get_value_unsafe();
+
+    this.threads[index] = System.thread_factory.create(address_space);
+
+    System.cpu.restore_interrupts(state);
+
+    return &mut this.threads[index];
+  }
   mut virtual func address_space() -> &mut AddressSpace {
     return &mut address_space;
   }
 
   mut virtual func thread_view() -> ArrayView<Optional<Thread>> {
     return new ArrayView<Optional<Thread>>(&this.threads, 1);
+  }
+
+  func free_slot() -> Optional<u32> {
+    index: u32 = 0;
+
+    while (index < 1) {
+      if (this.threads[index].is_empty()) {
+        return index;
+      }
+
+      if (this.threads[index].get_value_unsafe().finished()) {
+        return index;
+      }
+
+      index = index + 1;
+    }
+
+    return new Optional<u32>();
   }
 }

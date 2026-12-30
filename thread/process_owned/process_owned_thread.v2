@@ -1,26 +1,70 @@
 #import "thread/common/thread"
-#import "thread_context/thread_owned_context/thread_owned_thread_context"
+#import "thread/common/thread_state"
 
 class ProcessOwnedThread impl Thread {
-  context: ThreadContext;
   address_space: &mut AddressSpace;
-  stack_ptr: u64;
+  stack_base: u64;
+  stack_top: u64;
+  kernel_stack_top: u64;
+  kernel_stack_base: u64;
+  start_address: u64;
+  finished: bool;
 
-  new(context: ThreadContext, address_space: &mut AddressSpace, stack_ptr: u64) {
-    this.context = context;
+  new(address_space: &mut AddressSpace, stack_base: u64, stack_top: u64, kernel_stack_base: u64, kernel_stack_top: u64) {
     this.address_space = address_space;
-    this.stack_ptr = stack_ptr;
+
+    this.start_address = 0;
+
+    this.stack_base = stack_base;
+    this.stack_top = stack_top;
+
+    this.kernel_stack_base = kernel_stack_base;
+    this.kernel_stack_top = kernel_stack_top;
+
+    this.finished = false;
   }
 
-  mut virtual func stack_ptr() -> u64 {
-    return stack_ptr;
+  virtual func start_address() -> u64 {
+    return start_address;
+  }
+
+  mut virtual func set_start_address(start_address: u64) -> void {
+    this.start_address = start_address;
+  }
+
+  virtual func stack_top() -> u64 {
+    return stack_top;
+  }
+
+  virtual func stack_base() -> u64 {
+    return stack_base;
+  }
+
+  mut virtual func stack_top_slot() -> u64 {
+    return (&mut stack_top) as u64;
+  }
+
+  mut virtual func set_stack_top(ptr: u64) -> void {
+    this.stack_top = ptr;
+  }
+
+  mut virtual func set_stack_base(ptr: u64) -> void {
+    this.stack_base = ptr;
   }
 
   mut virtual func address_space() -> &mut AddressSpace {
     return address_space;
   }
 
-  mut virtual func context() -> &mut ThreadContext {
-    return &mut this.context;
+  virtual func kernel_stack_top() -> u64 {
+    return kernel_stack_top;
+  }
+
+  virtual func kernel_stack_base() -> u64 {
+    return kernel_stack_base;
+  }
+
+  virtual func finished() -> bool {
+    return finished;
   }
 }

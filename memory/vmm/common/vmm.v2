@@ -1,9 +1,9 @@
 #import "memory/vmm/common/virtual_allocation_block"
 
 inline interface VirtualMemoryManager {
-  mut virtual func allocate() -> u64;
+  mut virtual func allocate(flags: MappingFlags) -> u64;
 
-  mut virtual func allocate_pages(count: u64) -> u64;
+  mut virtual func allocate_pages(count: u64, flags: MappingFlags) -> u64;
 
   mut virtual func free(block: u64) -> void;
 }

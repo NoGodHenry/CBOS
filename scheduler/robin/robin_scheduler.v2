@@ -1,0 +1,23 @@
+#import "scheduler/common/scheduler"
+#import "main"
+
+class RoundRobinScheduler impl Scheduler {
+  current_thread: &mut Thread;
+
+  mut virtual func spawn(thread: &mut Thread) -> i32 {
+
+  }
+
+  mut virtual func run_current() -> void {
+    System.context_switch.enter_user(
+      current_thread.start_address(),
+      current_thread.stack_top(),
+      System.gdt.get_userspace_code_selector(),
+      System.gdt.get_userspace_data_selector()
+    );
+  }
+
+  mut virtual func start() -> void {
+
+  }
+}

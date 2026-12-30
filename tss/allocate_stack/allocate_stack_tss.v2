@@ -1,5 +1,4 @@
 #import "tss/common/tss"
-#import "context_switch/register_context_switch/register_context_switch"
 #import "main"
 
 class AllocateStackTaskStateSegment impl TaskStateSegment {
@@ -27,5 +26,9 @@ class AllocateStackTaskStateSegment impl TaskStateSegment {
 
   mut virtual func get_ptr() -> u64 {
     return &entry as u64;
+  }
+
+  mut virtual func set_kernel_stack(top: u64) -> void {
+    this.entry.rsp0(top);
   }
 }

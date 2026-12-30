@@ -1,5 +1,18 @@
 inline interface Thread {
-  mut virtual func stack_ptr() -> u64;
+  virtual func finished() -> bool;
+
+  virtual func start_address() -> u64;
+  mut virtual func set_start_address(start_address: u64) -> void;
+
+  virtual func stack_base() -> u64;
+  mut virtual func set_stack_base(ptr: u64) -> void;
+
+  virtual func stack_top() -> u64;
+  mut virtual func stack_top_slot() -> u64;
+  mut virtual func set_stack_top(ptr: u64) -> void;
+
+  virtual func kernel_stack_top() -> u64;
+  virtual func kernel_stack_base() -> u64;
+
   mut virtual func address_space() -> &mut AddressSpace;
-  mut virtual func context() -> &mut ThreadContext;
 }
