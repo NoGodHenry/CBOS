@@ -100,8 +100,6 @@ class System {
   static fatal_exception_handler: FatalExceptionHandler;
   static interrupt_controller: InterruptController;
   static timer: Timer;
-  static sleep_syscall: SyscallHandler;
-  static open_syscall: SyscallHandler;
   static descriptor_serializer: IndexedDescriptorSerializer;
   static descriptor_context_factory: DescriptorContextFactory;
   static block_device: BlockDevice;
