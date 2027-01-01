@@ -1,4 +1,6 @@
 inline interface BlockDevice {
+  mut virtual func initialize() -> bool;
+
   virtual func block_size() -> u32;
   virtual func block_count() -> u64;
 

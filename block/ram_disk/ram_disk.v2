@@ -12,6 +12,10 @@ class RamDisk impl BlockDevice {
     this.region = region;
   }
 
+  mut virtual func initialize() -> bool {
+    //
+  }
+
   virtual func block_size() -> u32 {
     return 512;
   }

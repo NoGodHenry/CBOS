@@ -7,21 +7,13 @@
 // PIE only
 // DATA (executable) .... DATA (writable) ..... STACK
 class BasicProgramLoader impl ProgramLoader {
-  mut virtual func load(process: &mut Process, path: String) -> bool {
-    file: Optional<&mut KernelObject> = 0 as Optional<&mut KernelObject>(); // TODO
-
-    if (file.is_empty()) {
-      return false;
-    }
-
-    image: &mut KernelObject = file.get_value();
-
+  mut virtual func load(process: &mut Process, image: &mut KernelObject) -> bool {
     image_length: u64 = 0;
     rela_start: u64 = 0;
     rela_end: u64 = 0;
-    if (image.read((&mut image_length) as u64, 8) != 8
-        || image.read((&mut rela_start) as u64, 8) != 8
-        || image.read((&mut rela_end) as u64, 8) != 8
+    if (image.read((&mut image_length) as u64, 8L) != 8
+        || image.read((&mut rela_start) as u64, 8L) != 8
+        || image.read((&mut rela_end) as u64, 8L) != 8
         || image_length > 0x20000L
         || rela_end > image_length
         || rela_start > rela_end) {
@@ -30,7 +22,7 @@ class BasicProgramLoader impl ProgramLoader {
     }
 
     base: u64 = process.address_space().vmm().allocate_pages(
-      32,
+      32L,
       MappingFlags.create()
           .with_executable(true)
           .with_writable(true)

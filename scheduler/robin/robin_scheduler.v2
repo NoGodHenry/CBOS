@@ -97,7 +97,7 @@ class RoundRobinScheduler impl Scheduler {
     thread.set_state(ThreadState.finished());
   }
 
-  mut virtual func current_thread() -> &Thread {
+  virtual func current_thread() -> &Thread {
     return this.current;
   }
 
@@ -164,7 +164,7 @@ class RoundRobinScheduler impl Scheduler {
           this.sleeping[index] = new Optional<&mut Thread>();
           is_current: bool = false;
           if (this.has_current) {
-            if (this.current == thread) {
+            if ((this.current as u64) == (thread as u64)) {
               is_current = true;
             }
           }
@@ -262,7 +262,7 @@ class RoundRobinScheduler impl Scheduler {
 
     next_thread: &mut Thread = next_option.get_value_unsafe();
     if (had_current) {
-      if (old_thread.identifier() == next_thread.identifier()) {
+      if ((old_thread as u64) == (next_thread as u64)) {
         next_thread.set_state(ThreadState.running());
         this.quantum_left = this.quantum;
         return;

@@ -5,13 +5,13 @@
 #import "graphics/term/terminal"
 #import "graphics/term_graphics/terminal_graphics"
 #import "font/system_font/system_font"
+#import "process/common/process_manager"
 #import "logger/common/logger"
 #import "logger/direct_term/direct_term_logger"
 #import "memory/pmm/bump/bump_pmm"
 #import "memory/vmm/bump/bump_vmm"
 #import "memory/vmm/bump/bump_vmm_factory"
 #import "memory/kmm/common/kmm"
-#import "syscalls/basic_handler/syscall_open_handler"
 #import "memory/kmm/pmm_proxy/pmm_proxy_kmm"
 #import "common/pair"
 #import "memory/paging/common/paging_factory"
@@ -63,12 +63,12 @@
 #import "interrupt/apic/apic"
 #import "context_switch/basic_context_switch/register_context_switch"
 #import "scheduler/common/scheduler"
-
-class TestTimer impl TickListener {
-  mut virtual func on_tick(ticks: u64) -> void {
-    System.logger.log_null_terminated("Tick");
-  }
-}
+#import "descriptor/kernel_context/indexed_descriptor_context_factory"
+#import "scheduler/robin/robin_scheduler"
+#import "block/ahci/ahci_block_device"
+#import "process/basic/basic_program_loader"
+#import "process/manager/basic_process_manager"
+#import "syscalls/basic_handler/syscall_exit_thread"
 
 // TODO: Replace all with inline types
 class System {
@@ -103,8 +103,13 @@ class System {
   static sleep_syscall: SyscallHandler;
   static open_syscall: SyscallHandler;
   static descriptor_serializer: IndexedDescriptorSerializer;
-  static descriptor_context: DescriptorContext;
+  static descriptor_context_factory: DescriptorContextFactory;
+  static block_device: BlockDevice;
   static scheduler: Scheduler;
+  static program_loader: ProgramLoader;
+  static process_manager: ProcessManager;
+
+  static exit_syscall: SyscallHandler;
 
   static func init() -> void {
     loader = new LimineLoader();
@@ -134,75 +139,45 @@ class System {
     fatal_exception_handler = new FatalExceptionHandler();
     interrupt_controller = new Apic();
     timer = new ProgrammableIntervalTimer(100);
-    sleep_syscall = new SyscallSleepHandler();
-    open_syscall = new SyscallOpenHandler();
 
     descriptor_serializer = new IndexedDescriptorSerializer();
-    descriptor_context = new KernelDescriptorContext(new UnifiedDescriptorNamespace(new IndexedDescriptorTable()));
+    descriptor_context_factory = new IndexedDescriptorContextFactory();
+    scheduler = new RoundRobinScheduler();
+    block_device = new AhciBlockDevice();
+    program_loader = new BasicProgramLoader();
+    process_manager = new BasicProcessManager();
+
+    exit_syscall = new SyscallExitHandler();
 
     loader.load();
 
     Panic.install(&mut System.panic_handler);
   }
 
-  static tick_logger: TestTimer;
-
-
-  static func debug(message: &u8[]) -> void {
-    System.logger.log_null_terminated(message);
-  }
-
-  static func check_context(step: &u8[]) -> void {
-    System.logger.log_null_terminated(step);
-    System.logger.log_hex("  context vtable: ", System.descriptor_context as u64);
-  }
-
   static func post_init() -> void {
-    physical_map.load();
-    graphics.load();
-    System.check_context("graphics loaded");
-
-    pmm.load();
-    System.check_context("pmm loaded");
-
-    tss.load();
-    gdt.load();
-    gdtr.load();
-    System.check_context("gdt loaded");
-
-    interrupt_table.load();
-    fatal_exception_handler.load();
-    System.check_context("idt loaded");
-
-    interrupt_controller.load();
-    System.check_context("apic loaded");
-
-    syscall_transport.load();
-    System.check_context("syscall transport loaded");
-
-    timer.load();
-    System.check_context("timer loaded");
-
-    tick_logger = new TestTimer();
-    //timer.set_listener(&mut System.tick_logger);
-
-    System.debug("registering sleep");
-    syscall_dispatcher.register(0 as u64, &mut sleep_syscall);
-
-    System.debug("registering open");
-    syscall_dispatcher.register(1 as u64, &mut open_syscall);
-
-    System.debug("enabling interrupts");
-    cpu.enable_interrupts();
-
-    System.debug("calling syscall");
-    syscall_like(0);
-
-
-    System.debug("entering loop");
-    while (true) {
-      cpu.enable_interrupts_and_wait();
+    System.physical_map.load();
+    System.graphics.load();
+    System.pmm.load();
+    System.page_mapper.load();
+    if (!System.block_device.initialize()) {
+      System.logger.log_null_terminated("block device failed");
     }
+    System.process_manager.load();
+
+    System.tss.load();
+    System.gdt.load();
+    System.gdtr.load();
+    System.interrupt_table.load();
+    System.fatal_exception_handler.load();
+    System.interrupt_controller.load();
+    System.syscall_transport.load();
+    System.timer.load();
+    System.scheduler.load();
+
+    System.syscall_dispatcher.register(0L, &mut System.exit_syscall);
+
+    //System.process_manager.spawn(String.from_null_terminated("/bin/shell.bin"));
+    System.scheduler.start();
   }
 
   static native func syscall_like(id: u32) -> void;

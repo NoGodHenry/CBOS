@@ -7,4 +7,6 @@ class Unsafe {
   static native func read32(ptr: u64) -> u32;
   static native func write64(ptr: u64, data: u64) -> void;
   static native func read64(ptr: u64) -> u64;
+  static native func write16(ptr: u64, data: u16) -> void;
+  static native func read16(ptr: u64) -> u16;
 }

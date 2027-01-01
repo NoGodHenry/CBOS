@@ -22,10 +22,10 @@ class BasicProcessManager impl ProcessManager {
   mut virtual func load() -> void {
   }
 
-  mut virtual func spawn(path: String) -> i32 {
+  mut virtual func spawn(path: String) -> Optional<u32> {
     slot: Optional<u32> = this.free_slot();
     if (slot.is_empty()) {
-      return -1;
+      return new Optional<u32>();
     }
 
     index: u32 = slot.get_value_unsafe();
@@ -38,15 +38,21 @@ class BasicProcessManager impl ProcessManager {
     process.set_identifier(pid);
     process.set_name(path);
 
-    if (!System.program_loader.load(process, path)) {
+    file: Optional<&mut KernelObject> = 0 as Optional<&mut KernelObject>; // TODO
+
+    if (file.is_empty()) {
+      return new Optional<u32>();
+    }
+
+    image: &mut KernelObject = file.get_value();
+
+    if (!System.program_loader.load(process, image)) {
       this.processes[index] = new Optional<Process>();
       System.logger.log_null_terminated("Failed to start a process!");
-      return -1;
+      return new Optional<u32>();
     }
 
     process.mark_ready();
-
-    thread_index: u32 = 0;
 
     iterator: ThreadIterator = process.thread_iterator();
 
@@ -58,12 +64,10 @@ class BasicProcessManager impl ProcessManager {
         if (thread.state() != ThreadState.finished()) {
           System.scheduler.spawn(thread);
         }
-
-        thread_index = thread_index + 1;
       }
     }
 
-    return pid as i32;
+    return new Optional<u32>(pid as u32);
   }
 
   virtual func current() -> &mut Process {
@@ -121,18 +125,18 @@ class BasicProcessManager impl ProcessManager {
     thread_iterator: ThreadIterator = process.thread_iterator();
 
     while (thread_iterator.has_next()) {
-     thread_optional: Optional<&mut Thread> = iterator.get_mut();
+     thread_optional: Optional<&mut Thread> = thread_iterator.get_mut();
       if (thread_optional.is_present()) {
         thread: &mut Thread = thread_optional.get_value_unsafe();
         thread.set_state(ThreadState.finished());
 
-        if (pid != current_pid) {
+        if (pid == current_identifier) {
           System.scheduler.cancel(thread);
         }
       }
     }
 
-    if (pid == current_pid) {
+    if (pid == current_identifier) {
       System.scheduler.exit_current(0 as i64);
     }
 
@@ -175,7 +179,7 @@ class BasicProcessManager impl ProcessManager {
   }
 
   func free_slot() -> Optional<u32> {
-    current_process: &Process = this.find_ref(System.scheduler.current_thread().identifier());
+    current_process: &Process = this.find_ref(System.scheduler.current_thread().identifier()).get_value();
 
     index: u32 = 0;
     while (index < 8) {
@@ -184,7 +188,7 @@ class BasicProcessManager impl ProcessManager {
       }
 
       process: &Process = this.processes[index].get_ref_unsafe();
-      if (!process.ready() && process != current_process) {
+      if (!process.ready() && ((process as u64) != (current_process as u64))) {
         return new Optional<u32>(index);
       }
 

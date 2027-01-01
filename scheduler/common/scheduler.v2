@@ -12,7 +12,7 @@ interface Scheduler extends Loadable, TickListener {
   mut virtual func cancel(thread: &mut Thread) -> void;
 
   virtual func current_thread() -> &Thread;
-  virtual func mut_current_thread() -> &mut Thread;
+  mut virtual func mut_current_thread() -> &mut Thread;
 
   // trampoline
   mut virtual func run_current() -> void;

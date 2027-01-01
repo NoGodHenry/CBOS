@@ -2,5 +2,5 @@
 #import "fs/common/path"
 
 inline interface ProgramLoader {
-  mut virtual func load(process: &mut Process, path: Path) -> bool;
+  mut virtual func load(process: &mut Process, image: &mut KernelObject) -> bool;
 }
