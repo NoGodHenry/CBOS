@@ -11,7 +11,7 @@ class SyscallOpenHandler impl SyscallHandler {
   }
 
   mut virtual func handle(request: &mut SyscallRequest) -> void {
-    objects[object_index] = new OpenFile();
+    //objects[object_index] = new OpenFile();
 
     System.logger.log_hex("Desc: ", &System.descriptor_context as u64);
     System.logger.log_hex("Desc: ", System.descriptor_context.current() as u64);

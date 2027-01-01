@@ -1,23 +1,284 @@
 #import "scheduler/common/scheduler"
-#import "main"
+#import "thread/common/thread"
+#import "common/optional"
+#import "timer/common/timer"
+#import "thread/common/thread_state"
 
 class RoundRobinScheduler impl Scheduler {
-  current_thread: &mut Thread;
+  ready: Optional<&mut Thread>[32];
+  ready_head: u32;
+  ready_count: u32;
+  sleeping: Optional<&mut Thread>[32];
+
+  current: &mut Thread;
+  has_current: bool;
+  started: bool;
+
+  quantum: u64;
+  quantum_left: u64;
+  tick_count: u64;
+
+  new() {
+    this.ready_head = 0;
+    this.ready_count = 0;
+    this.has_current = false;
+    this.started = false;
+    this.quantum = 2L;
+    this.quantum_left = 2L;
+    this.tick_count = 0L;
+
+    index: u32 = 0;
+    while (index < 32) {
+      this.ready[index] = new Optional<&mut Thread>();
+      this.sleeping[index] = new Optional<&mut Thread>();
+      index = index + 1;
+    }
+  }
+
+  mut virtual func load() -> void {
+    System.timer.set_listener(this);
+  }
 
   mut virtual func spawn(thread: &mut Thread) -> i32 {
+    if (thread.state() != ThreadState.free()) {
+      return -1;
+    }
 
+    if (thread.saved_rsp() == 0L) {
+      System.context_switch.prepare(
+        thread,
+        thread.start_address(),
+        thread.stack_top(),
+        System.gdt.get_userspace_code_selector() as u64,
+        System.gdt.get_userspace_data_selector() as u64
+      );
+    }
+
+    thread.set_state(ThreadState.ready());
+    if (!this.enqueue(thread)) {
+      return -1;
+    }
+    return 0;
+  }
+
+  mut virtual func yield_now() -> void {
+    if (!this.has_current) {
+      return;
+    }
+
+    this.schedule(true);
+  }
+
+  mut virtual func sleep(ticks: u64) -> void {
+    if (!this.has_current || ticks == 0L) {
+      return;
+    }
+
+    thread: &mut Thread = this.current;
+    thread.set_state(ThreadState.sleeping());
+    thread.set_wake_tick(this.tick_count + ticks);
+    this.add_sleeper(thread);
+    this.schedule(false);
+  }
+
+  mut virtual func exit_current(code: i64) -> void {
+    if (this.has_current) {
+      thread: &mut Thread = this.current;
+      thread.set_state(ThreadState.finished());
+      this.schedule(false);
+    }
+
+    while (true) {
+      System.cpu.enable_interrupts_and_wait();
+    }
+  }
+
+  mut virtual func cancel(thread: &mut Thread) -> void {
+    thread.set_state(ThreadState.finished());
+  }
+
+  mut virtual func current_thread() -> &Thread {
+    return this.current;
+  }
+
+  mut virtual func mut_current_thread() -> &mut Thread {
+    return this.current;
   }
 
   mut virtual func run_current() -> void {
-    System.context_switch.enter_user(
-      current_thread.start_address(),
-      current_thread.stack_top(),
-      System.gdt.get_userspace_code_selector(),
-      System.gdt.get_userspace_data_selector()
-    );
+    if (this.has_current) {
+      System.context_switch.start(this.current);
+    }
   }
 
   mut virtual func start() -> void {
+    this.started = true;
+    next: Optional<&mut Thread> = this.dequeue();
+    if (next.is_empty()) {
+      System.cpu.enable_interrupts();
+      while (true) {
+        System.cpu.wait_for_interrupt();
+      }
+    }
 
+    thread: &mut Thread = next.get_value_unsafe();
+    this.current = thread;
+    this.has_current = true;
+    this.quantum_left = this.quantum;
+    thread.set_state(ThreadState.running());
+
+    System.context_switch.start(thread);
+
+    while (true) {
+      System.cpu.enable_interrupts_and_wait();
+    }
+  }
+
+  mut virtual func on_tick(ticks: u64) -> void {
+    this.tick_count = ticks;
+    this.wake_sleepers();
+
+    if (!this.has_current) {
+      return;
+    }
+
+    if (this.current.state() == ThreadState.running()) {
+      if (this.quantum_left > 0L) {
+        this.quantum_left = this.quantum_left - 1L;
+      }
+
+      if (this.quantum_left == 0L) {
+        this.schedule(true);
+      }
+    }
+  }
+
+  mut func wake_sleepers() -> void {
+    index: u32 = 0;
+    while (index < 32) {
+      if (this.sleeping[index].is_present()) {
+        thread: &mut Thread = this.sleeping[index].get_value_unsafe();
+        if (thread.state() == ThreadState.finished()) {
+          this.sleeping[index] = new Optional<&mut Thread>();
+        } else if (thread.wake_tick() <= this.tick_count) {
+          this.sleeping[index] = new Optional<&mut Thread>();
+          is_current: bool = false;
+          if (this.has_current) {
+            if (this.current == thread) {
+              is_current = true;
+            }
+          }
+          if (!is_current) {
+            thread.set_state(ThreadState.ready());
+            this.enqueue(thread);
+          }
+        }
+      }
+      index = index + 1;
+    }
+  }
+
+  mut func add_sleeper(thread: &mut Thread) -> void {
+    index: u32 = 0;
+    while (index < 32) {
+      if (this.sleeping[index].is_empty()) {
+        this.sleeping[index] = new Optional<&mut Thread>(thread);
+        return;
+      }
+      index = index + 1;
+    }
+
+    Panic.panic("scheduler sleep table full");
+  }
+
+  mut func enqueue(thread: &mut Thread) -> bool {
+    if (this.ready_count >= 32) {
+      return false;
+    }
+
+    slot: u32 = (this.ready_head + this.ready_count) % 32;
+    this.ready[slot] = new Optional<&mut Thread>(thread);
+    this.ready_count = this.ready_count + 1;
+    return true;
+  }
+
+  mut func dequeue() -> Optional<&mut Thread> {
+    while (this.ready_count > 0) {
+      slot: u32 = this.ready_head;
+      this.ready_head = (this.ready_head + 1) % 32;
+      this.ready_count = this.ready_count - 1;
+
+      item: Optional<&mut Thread> = this.ready[slot];
+      this.ready[slot] = new Optional<&mut Thread>();
+      if (item.is_present()) {
+        thread: &mut Thread = item.get_value_unsafe();
+        if (thread.state() != ThreadState.finished()) {
+          return new Optional<&mut Thread>(thread);
+        }
+      }
+    }
+
+    return new Optional<&mut Thread>();
+  }
+
+  mut func schedule(requeue_current: bool) -> void {
+    old_thread: &mut Thread = this.current;
+    had_current: bool = this.has_current;
+
+    if (requeue_current && had_current) {
+      if (old_thread.state() != ThreadState.finished()) {
+        old_thread.set_state(ThreadState.ready());
+        this.enqueue(old_thread);
+      }
+    }
+
+    next_option: Optional<&mut Thread> = this.dequeue();
+    if (next_option.is_empty()) {
+      if (had_current) {
+        if (old_thread.state() != ThreadState.finished()) {
+          if (old_thread.state() == ThreadState.sleeping()) {
+            System.cpu.enable_interrupts();
+            while (this.tick_count < old_thread.wake_tick()) {
+              System.cpu.wait_for_interrupt();
+            }
+            old_thread.set_state(ThreadState.running());
+            this.quantum_left = this.quantum;
+            return;
+          }
+
+          old_thread.set_state(ThreadState.running());
+          this.quantum_left = this.quantum;
+          return;
+        }
+      }
+
+      this.has_current = false;
+      System.cpu.enable_interrupts();
+      while (true) {
+        System.cpu.wait_for_interrupt();
+      }
+      return;
+    }
+
+    next_thread: &mut Thread = next_option.get_value_unsafe();
+    if (had_current) {
+      if (old_thread.identifier() == next_thread.identifier()) {
+        next_thread.set_state(ThreadState.running());
+        this.quantum_left = this.quantum;
+        return;
+      }
+    }
+
+
+    this.current = next_thread;
+    this.has_current = true;
+    this.quantum_left = this.quantum;
+    next_thread.set_state(ThreadState.running());
+
+    if (had_current) {
+      System.context_switch.switch(old_thread, next_thread);
+    } else {
+      System.context_switch.start(next_thread);
+    }
   }
 }

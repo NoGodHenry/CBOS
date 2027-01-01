@@ -1,24 +1,33 @@
 class BasicRegisterData {
+ static func prepare(kernel_stack_top: u64, entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> u64 {
+    frame_offset: u64 = 56L;
+    total_bytes: u64 = 56L + 176L;
+    pointer: u64 = kernel_stack_top - total_bytes;
 
-  static func prepare(stack_top: u64) -> u64 {
-    pointer: u64 = stack_top - 72L;
     slots: &mut u64[] = pointer as &mut u64[];
-    index: u32 = 0;
+    slots[0] = 0L;
+    slots[1] = 0L;
+    slots[2] = 0L;
+    slots[3] = 0L;
+    slots[4] = 0L;
+    slots[5] = 0L;
+    slots[6] = BasicRegisterData.trampoline_address();
 
-    while (index < 6) {
-      slots[index] = 0L;
+    index: u32 = 0;
+    while (index < 15) {
+      slots[7 + index] = 0L;
       index = index + 1;
     }
 
-    slots[6] = 2L;
-    slots[7] = BasicRegisterData.trampoline_address();
-    slots[8] = 0L;
+    slots[7 + 15] = 0L;
+    slots[7 + 16] = 0L;
+    slots[7 + 17] = entry;
+    slots[7 + 18] = code_selector;
+    slots[7 + 19] = 0x202L;
+    slots[7 + 20] = user_stack;
+    slots[7 + 21] = data_selector;
 
     return pointer;
-  }
-
-  static func handle_trampoline() -> void {
-    System.scheduler.run_current();
   }
 
   static native func switch_stacks(slot: u64, next: u64) -> void;

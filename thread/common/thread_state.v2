@@ -14,4 +14,8 @@ class ThreadState {
   static func sleeping() -> u32 {
     return 3;
   }
+
+  static func finished() -> u32 {
+    return 4;
+  }
 }

@@ -3,7 +3,6 @@
 #import "descriptor/common/descriptor_object"
 
 inline interface DescriptorSerializer {
-  // TODO: Migrate to a more compatible data structure than InterruptFrame
-  virtual func serialize(descriptor: DescriptorObject, frame: ArrayMutableView<u64>) -> void;
+  virtual func serialize(descriptor: DescriptorObject, destination: ArrayMutableView<u64>) -> void;
   virtual func deserialize(frame: ArrayView<u64>) -> Optional<DescriptorObject>;
 }

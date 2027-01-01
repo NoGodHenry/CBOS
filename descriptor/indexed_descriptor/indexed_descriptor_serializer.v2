@@ -3,10 +3,12 @@
 
 class IndexedDescriptorSerializer impl DescriptorSerializer {
 
-  virtual func serialize(descriptor: DescriptorObject, frame: ArrayMutableView<u64>) -> void {
-    indexed_descriptor: IndexedDescriptorObject = descriptor as IndexedDescriptorObject;
+  virtual func serialize(descriptor: DescriptorObject, destination: ArrayMutableView<u64>) -> void {
+    if (destination.size < descriptor.word_count()) {
+      Panic.panic("Invalid descriptor size");
+    }
 
-    frame.set(0, indexed_descriptor.id() as u64);
+    descriptor.write(destination);
   }
 
   virtual func deserialize(frame: ArrayView<u64>) -> Optional<DescriptorObject> {

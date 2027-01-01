@@ -8,7 +8,7 @@
 // DATA (executable) .... DATA (writable) ..... STACK
 class BasicProgramLoader impl ProgramLoader {
   mut virtual func load(process: &mut Process, path: String) -> bool {
-    file: Optional<&mut KernelObject> = System.vfs.open(path, OpenFlags.read());
+    file: Optional<&mut KernelObject> = 0 as Optional<&mut KernelObject>(); // TODO
 
     if (file.is_empty()) {
       return false;
@@ -62,6 +62,7 @@ class BasicProgramLoader impl ProgramLoader {
     old_root: &mut PhysicalPML4 = System.page_mapper.active_root();
     System.page_mapper.activate(process.address_space().pml4_table().get_second());
 
+    // TODO
     Unsafe.memory_set(thread.stack_top(), 0 as u8, 176L);
 
     thread.set_start_address(base);

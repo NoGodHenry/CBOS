@@ -5,12 +5,14 @@
 interface Scheduler extends Loadable, TickListener {
   mut virtual func spawn(thread: &mut Thread) -> i32;
 
-  // All current thread dependent
+  // all current thread dependent
   mut virtual func yield_now() -> void;
   mut virtual func sleep(ticks: u64) -> void;
   mut virtual func exit_current(code: i64) -> void;
+  mut virtual func cancel(thread: &mut Thread) -> void;
 
-  virtual func current_id() -> i32;
+  virtual func current_thread() -> &Thread;
+  virtual func mut_current_thread() -> &mut Thread;
 
   // trampoline
   mut virtual func run_current() -> void;

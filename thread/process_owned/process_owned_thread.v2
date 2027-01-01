@@ -2,13 +2,18 @@
 #import "thread/common/thread_state"
 
 class ProcessOwnedThread impl Thread {
+  identifier: u32;
   address_space: &mut AddressSpace;
   stack_base: u64;
   stack_top: u64;
   kernel_stack_top: u64;
   kernel_stack_base: u64;
   start_address: u64;
-  finished: bool;
+  saved_rsp_value: u64;
+
+  state: u32;
+
+  wake_tick_value: u64;
 
   new(address_space: &mut AddressSpace, stack_base: u64, stack_top: u64, kernel_stack_base: u64, kernel_stack_top: u64) {
     this.address_space = address_space;
@@ -21,11 +26,14 @@ class ProcessOwnedThread impl Thread {
     this.kernel_stack_base = kernel_stack_base;
     this.kernel_stack_top = kernel_stack_top;
 
-    this.finished = false;
+    this.state = ThreadState.free();
+
+    this.saved_rsp_value = 0;
+    this.wake_tick_value = 0;
   }
 
   virtual func start_address() -> u64 {
-    return start_address;
+    return this.start_address;
   }
 
   mut virtual func set_start_address(start_address: u64) -> void {
@@ -33,15 +41,15 @@ class ProcessOwnedThread impl Thread {
   }
 
   virtual func stack_top() -> u64 {
-    return stack_top;
+    return this.stack_top;
   }
 
   virtual func stack_base() -> u64 {
-    return stack_base;
+    return this.stack_base;
   }
 
   mut virtual func stack_top_slot() -> u64 {
-    return (&mut stack_top) as u64;
+    return (&mut this.stack_top) as u64;
   }
 
   mut virtual func set_stack_top(ptr: u64) -> void {
@@ -53,18 +61,50 @@ class ProcessOwnedThread impl Thread {
   }
 
   mut virtual func address_space() -> &mut AddressSpace {
-    return address_space;
+    return this.address_space;
   }
 
   virtual func kernel_stack_top() -> u64 {
-    return kernel_stack_top;
+    return this.kernel_stack_top;
   }
 
   virtual func kernel_stack_base() -> u64 {
-    return kernel_stack_base;
+    return this.kernel_stack_base;
   }
 
-  virtual func finished() -> bool {
-    return finished;
+  virtual func state() -> u32 {
+    return this.state;
+  }
+
+  mut virtual func set_state(state: u32) -> void {
+    this.state = state;
+  }
+
+  virtual func saved_rsp() -> u64 {
+    return this.saved_rsp_value;
+  }
+
+  mut virtual func saved_rsp_slot() -> u64 {
+    return (&mut this.saved_rsp_value) as u64;
+  }
+
+  mut virtual func set_saved_rsp(rsp: u64) -> void {
+    this.saved_rsp_value = rsp;
+  }
+
+  virtual func wake_tick() -> u64 {
+    return this.wake_tick_value;
+  }
+
+  mut virtual func set_wake_tick(tick: u64) -> void {
+    this.wake_tick_value = tick;
+  }
+
+  virtual func identifier() -> u32 {
+    return this.identifier;
+  }
+
+  mut virtual func set_identifier(id: u32) -> u32 {
+    this.identifier = id;
   }
 }

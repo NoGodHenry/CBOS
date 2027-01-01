@@ -2,19 +2,29 @@
 #import "thread/common/thread"
 #import "address_space/common/address_space"
 #import "common/optional"
+#import "process/basic/basic_thread_iterator"
 
 class BasicProcess impl Process {
+  identifier: u32;
   address_space: AddressSpace;
   threads: Optional<Thread>[1];
+  name: String;
 
-  new(address_space: AddressSpace) {
-   this.address_space = address_space;
+  ready: bool;
+  finished: bool;
 
-   index: u32 = 0;
-   while (index < 1) {
+  new(identifier: u32, address_space: AddressSpace) {
+    this.identifier = identifier;
+    this.address_space = address_space;
+
+    this.ready = false;
+    this.finished = false;
+
+    index: u32 = 0;
+    while (index < 1) {
      this.threads[index] = new Optional<Thread>();
      index = index + 1;
-   }
+    }
   }
 
   // TODO: Add locking, thread removing
@@ -27,7 +37,8 @@ class BasicProcess impl Process {
 
     index: u32 = slot.get_value_unsafe();
 
-    this.threads[index] = System.thread_factory.create(address_space);
+    this.threads[index] = System.thread_factory.create(&mut address_space);
+    this.threads[index].get_mut_unsafe().set_identifier(this.identifier);
 
     System.cpu.restore_interrupts(state);
 
@@ -37,8 +48,43 @@ class BasicProcess impl Process {
     return &mut address_space;
   }
 
-  mut virtual func thread_view() -> ArrayView<Optional<Thread>> {
-    return new ArrayView<Optional<Thread>>(&this.threads, 1);
+  mut virtual func thread_iterator() -> ThreadIterator {
+    return new BasicThreadIterator(new ArrayView<Optional<Thread>>(&this.threads, 1));
+  }
+
+  virtual func identifier() -> u32 {
+    return this.identifier;
+  }
+
+  mut virtual func set_identifier(pid: u32) -> void {
+    this.identifier = pid;
+
+    // Update old threads
+    index: u32 = 0;
+    while (index < 1) {
+      if (this.threads[index].is_present()) {
+        this.threads[index].get_mut_unsafe().set_identifier(this.identifier);
+      }
+
+      index = index + 1;
+    }
+  }
+
+  virtual func ready() -> bool {
+    return this.ready;
+  }
+
+  // called when finished loading
+  mut virtual func mark_ready() -> bool {
+    this.ready = true;
+  }
+
+  virtual func finished() -> bool {
+    return this.finished;
+  }
+
+  mut virtual func mark_finished() -> bool {
+    this.finished = true;
   }
 
   func free_slot() -> Optional<u32> {
@@ -49,7 +95,7 @@ class BasicProcess impl Process {
         return index;
       }
 
-      if (this.threads[index].get_value_unsafe().finished()) {
+      if (this.threads[index].get_value_unsafe().state() == ThreadState.finished()) {
         return index;
       }
 
@@ -57,5 +103,13 @@ class BasicProcess impl Process {
     }
 
     return new Optional<u32>();
+  }
+
+  virtual func get_name() -> &String {
+    return &this.name;
+  }
+
+  mut virtual func set_name(path: String) -> void {
+    this.name = path;
   }
 }

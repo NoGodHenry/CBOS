@@ -1,0 +1,14 @@
+#import "descriptor/common/descriptor_context_factory"
+#import "descriptor/kernel_context/kernel_descriptor_context"
+#import "descriptor/unified/unified_descriptor_namespace"
+#import "descriptor/indexed_descriptor/indexed_descriptor_table"
+
+class IndexedDescriptorContextFactory impl DescriptorContextFactory {
+  virtual func create() -> DescriptorContext {
+    return new KernelDescriptorContext(
+      new UnifiedDescriptorNamespace(
+        new IndexedDescriptorTable()
+      )
+    );
+  }
+}

@@ -1,3 +1,4 @@
 inline interface DescriptorObject {
-
+  virtual func word_count() -> u32;
+  mut virtual func write(destination: ArrayMutableView<u64>) -> void;
 }

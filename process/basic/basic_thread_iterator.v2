@@ -1,0 +1,35 @@
+#import "process/common/thread_iterator"
+#import "common/array"
+#import "common/optional"
+
+class BasicThreadIterator impl ThreadIterator {
+  index: u32;
+  view: ArrayView<Optional<Thread>>;
+
+  new(view: ArrayView<Optional<Thread>>) {
+    this.index = 0;
+    this.view = view;
+  }
+
+  virtual func has_next() -> bool {
+    return this.index < this.view.size;
+  }
+
+  virtual func get_mut() -> Optional<&mut Thread> {
+    entry: &mut Optional<Thread> = view.get_mut_at(this.index);
+    if (entry.is_empty()) {
+      return new Optional<&mut Thread>();
+    }
+
+    return new Optional<&mut Thread>(entry.get_mut_unsafe());
+  }
+
+  virtual func get() -> Optional<&Thread> {
+    entry: &Optional<Thread> = view.get_ref_at(this.index);
+    if (entry.is_empty()) {
+      return new Optional<&Thread>();
+    }
+
+    return new Optional<&Thread>(entry.get_ref_unsafe());
+  }
+}

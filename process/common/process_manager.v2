@@ -1,0 +1,15 @@
+#import "common/loadable"
+#import "common/optional"
+#import "common/string"
+#import "process/common/process"
+
+inline interface ProcessManager extends Loadable {
+  mut virtual func spawn(path: String) -> i32;
+
+  virtual func current() -> &mut Process;
+  virtual func find(pid: u32) -> Optional<&mut Process>;
+  mut virtual func kill(pid: u32) -> bool;
+  virtual func slot_count() -> u32;
+  mut virtual func process_at(index: u32) -> Optional<&mut Process>;
+  virtual func count() -> u32;
+}

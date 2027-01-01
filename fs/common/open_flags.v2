@@ -1,0 +1,51 @@
+class OpenFlags {
+  bits: u32;
+
+  new(bits: u32) {
+    this.bits = bits;
+  }
+
+  static func read() -> OpenFlags {
+    return new OpenFlags(1);
+  }
+
+  static func write() -> OpenFlags {
+    return new OpenFlags(2);
+  }
+
+  static func read_write() -> OpenFlags {
+    return new OpenFlags(3);
+  }
+
+  func is_read() -> bool {
+    return (this.bits & 1) != 0;
+  }
+
+  func is_write() -> bool {
+    return (this.bits & 2) != 0;
+  }
+
+  func is_create() -> bool {
+    return (this.bits & 4) != 0;
+  }
+
+  func is_truncate() -> bool {
+    return (this.bits & 8) != 0;
+  }
+
+  func with_create(enabled: bool) -> OpenFlags {
+    if (enabled) {
+      return new OpenFlags(this.bits | 4);
+    }
+
+    return new OpenFlags(this.bits & 0xFFFFFFFBL as u32);
+  }
+
+  func with_truncate(enabled: bool) -> OpenFlags {
+    if (enabled) {
+      return new OpenFlags(this.bits | 8);
+    }
+
+    return new OpenFlags(this.bits & 0xFFFFFFF7L as u32);
+  }
+}

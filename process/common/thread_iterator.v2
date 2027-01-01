@@ -1,0 +1,7 @@
+#import "thread/common/thread"
+
+inline interface ThreadIterator {
+  virtual func has_next() -> bool;
+  virtual func get_mut() -> Optional<&mut Thread>;
+  virtual func get() -> Optional<&Thread>;
+}

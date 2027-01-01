@@ -74,27 +74,6 @@ void Unsafe_memory_copy_static_3(void* destination, void* source, unsigned long 
 }
 
 void System_syscall_like_static_1(int id) {
-  int result;
-  long rdi_value = 5;
-
-  __asm__ volatile (
-      "int $0x80"
-      : "=a"(result)
-      : "0"(0), "b"(10), "c"(3), "d"(4), "D"(rdi_value)
-      : "memory", "cc"
-  );
-
-long second_result;
-
-__asm__ volatile (
-    "int $0x80\n\t"          /* first syscall; result in EAX */
-    "movl %%eax, %%edi\n\t"  /* pass that result as argument 5 */
-    "movl $2, %%eax\n\t"     /* second syscall number */
-    "int $0x80"
-    : "=a"(2)
-    : "0"(1), "b"(0), "c"(0), "d"(0)
-    : "edi", "memory", "cc"
-);
 }
 
 void kmain(void) {

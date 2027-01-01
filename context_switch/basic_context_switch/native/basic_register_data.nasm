@@ -18,13 +18,24 @@ BasicRegisterData_switch_stacks_static_2:
     pop rbp
     ret
 
-extern BasicRegisterData_handle_trampoline_static_0_
-
 cbos_thread_trampoline:
-    xor ebp, ebp
-    and rsp, -16
-    call BasicRegisterData_handle_trampoline_static_0_
-    ud2
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rbp
+    pop rdi
+    pop rsi
+    pop rdx
+    pop rcx
+    pop rbx
+    pop rax
+    add rsp, 16
+    iretq
 
 global BasicRegisterData_trampoline_address_static_0
 BasicRegisterData_trampoline_address_static_0:
