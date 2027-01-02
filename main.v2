@@ -1,86 +1,186 @@
 #import "loader/common/loader"
 #import "loader/limine/kernel/src/limine_loader"
 #import "common/optional"
-#import "memory/paging/common/paging"
+#import "memory/paging/common/pages"
 #import "graphics/term/terminal"
 #import "graphics/term_graphics/terminal_graphics"
 #import "font/system_font/system_font"
+#import "process/common/process_manager"
 #import "logger/common/logger"
 #import "logger/direct_term/direct_term_logger"
 #import "memory/pmm/bump/bump_pmm"
 #import "memory/vmm/bump/bump_vmm"
+#import "memory/vmm/bump/bump_vmm_factory"
+#import "memory/kmm/common/kmm"
+#import "memory/kmm/pmm_proxy/pmm_proxy_kmm"
+#import "common/pair"
+#import "memory/paging/common/paging_factory"
+#import "memory/paging/pmm_paging/pmm_paging_factory"
 #import "memory/physical_map/common/physical_map"
 #import "memory/physical_map/hhdm/hhdm"
+#import "address_space/common/address_space"
+#import "address_space/common/address_space_factory"
+#import "process/basic/basic_process_factory"
+#import "process/basic/basic_process"
+#import "address_space/paged_fragmented/paged_fragmented_address_space"
+#import "address_space/paged_fragmented/paged_fragmented_address_space_factory"
+#import "address_space/common/address_space_factory"
+#import "address_space/common/address_space"
+#import "thread/process_owned/process_owned_thread_factory"
+#import "context_switch/common/context_switch"
+#import "gdt/fixed_size/fixed_size_gdt"
+#import "tss/allocate_stack/allocate_stack_tss"
+#import "interrupt_handler/common/interrupt_router"
+#import "interrupt_handler/common/interrupt_handler"
+#import "interrupt_handler/table_router/table_interrupt_router"
+#import "interrupt_handler/fatal_exception_handler/fatal_exception_handler"
+#import "cpu/common/cpu"
+#import "cpu/x86_64/x86_64_cpu"
+#import "memory/paging/common/page_mapper"
+#import "memory/paging/four_level/four_level_paging"
+#import "cpu/x86_64/x86_64_port_io"
+#import "interrupt/default/default_interrupt_table"
+#import "syscalls/common/syscall_transport"
+#import "syscalls/common/syscall_dispatcher"
+#import "syscalls/common/caller_memory"
+#import "syscalls/fixed_table/fixed_table_syscall_dispatcher"
+#import "syscalls/interrupt_transport/interrupt_syscall_transport"
+#import "syscalls/paged_caller_memory/paged_caller_memory"
+#import "kernel/halting_panic_handler/halting_panic_handler"
+#import "kernel/common/panic_handler"
+#import "kernel/common/panic"
+#import "timer/common/timer"
+#import "timer/pit/programmable_interval_timer"
+#import "interrupt/pic8259/legacy_pic"
+#import "syscalls/basic_handler/syscall_sleep_handler"
+#import "descriptor/common/descriptor_table"
+#import "descriptor/indexed_descriptor/indexed_descriptor_object"
+#import "descriptor/indexed_descriptor/indexed_descriptor_table"
+#import "descriptor/indexed_descriptor/indexed_descriptor_serializer"
+#import "descriptor/common/descriptor_context"
+#import "descriptor/unified/unified_descriptor_namespace"
+#import "descriptor/kernel_context/kernel_descriptor_context"
+#import "interrupt/apic/apic"
+#import "context_switch/basic_context_switch/register_context_switch"
+#import "scheduler/common/scheduler"
+#import "descriptor/kernel_context/indexed_descriptor_context_factory"
+#import "scheduler/robin/robin_scheduler"
+#import "block/ahci/ahci_block_device"
+#import "process/basic/basic_program_loader"
+#import "process/manager/basic_process_manager"
+#import "syscalls/basic_handler/syscall_exit_thread"
 
 class System {
-  static loader: LimineLoader;
-  static paging: Paging;
-  static font: SystemFont;
-  static logger: DirectTerminalLogger;
-  static graphics: TerminalGraphics;
-  static pmm: BumpPhysicalMemoryManager;
-  static vmm: BumpVirtualMemoryManager;
-  static physical_map: HigherHalfDirectMap;
+  static loader: Loader;
+  static font: Font;
+  static logger: Logger;
+  static graphics: Graphics;
+  static pmm: PhysicalMemoryManager;
+  static vmm_factory: VirtualMemoryManagerFactory;
+  static paging_factory: PagingFactory;
+  static kmm: KernelMemoryManager;
+  static physical_map: PhysicalMap;
+  static address_space_factory: AddressSpaceFactory;
+  static thread_factory: ThreadFactory;
+  static process_factory: ProcessFactory;
+  static context_switch: ContextSwitch;
+  static gdt: GlobalDescriptorTable;
+  static gdtr: GlobalDescriptorTableRegistry;
+  static tss: TaskStateSegment;
+  static cpu: Cpu;
+  static ports: PortIo;
+  static page_mapper: PageMapper;
+  static interrupt_table: InterruptTable;
+  static interrupt_router: InterruptRouter;
+  static caller_memory: CallerMemory;
+  static syscall_dispatcher: SyscallDispatcher;
+  static syscall_transport: SyscallTransport;
+  static panic_handler: PanicHandler;
+  static fatal_exception_handler: InterruptHandler;
+  static interrupt_controller: InterruptController;
+  static timer: Timer;
+  static descriptor_serializer: DescriptorSerializer;
+  static descriptor_context_factory: DescriptorContextFactory;
+  static block_device: BlockDevice;
+  static scheduler: Scheduler;
+  static program_loader: ProgramLoader;
+  static process_manager: ProcessManager;
+
+  static exit_syscall: SyscallHandler;
 
   static func init() -> void {
     loader = new LimineLoader();
-    paging = new Paging();
     font = new SystemFont();
     logger = new DirectTerminalLogger();
     graphics = new TerminalGraphics();
     pmm = new BumpPhysicalMemoryManager();
-    vmm = new BumpVirtualMemoryManager(4096*8);
+    kmm = new PhysicalProxyKernelMemoryManager();
+    paging_factory = new PhysicalPagingFactory();
     physical_map = new HigherHalfDirectMap();
+    vmm_factory = new BumpVirtualMemoryManagerFactory();
+    address_space_factory = new PagedFragmentedAddressSpaceFactory();
+    thread_factory = new ProcessOwnedThreadFactory();
+    process_factory = new BasicProcessFactory();
+    context_switch = new RegisterContextSwitch();
+    gdt = new FixedSizeGlobalDescriptorTable();
+    gdtr = new GlobalDescriptorTableRegistry(&mut gdt);
+    tss = new AllocateStackTaskStateSegment();
+    cpu = new X86Cpu();
+    page_mapper = new FourLevelPaging();
+    ports = new X86PortIo();
+    interrupt_router = new TableInterruptRouter();
+    interrupt_table = new DefaultInterruptTable();
+    syscall_dispatcher = new FixedTableSyscallDispatcher();
+    syscall_transport = new InterruptSyscallTransport();
+    caller_memory = new PagedCallerMemory();
+    panic_handler = new HaltingPanicHandler();
+    fatal_exception_handler = new FatalExceptionHandler();
+    interrupt_controller = new Apic();
+    timer = new ProgrammableIntervalTimer(100);
+
+    descriptor_serializer = new IndexedDescriptorSerializer();
+    descriptor_context_factory = new IndexedDescriptorContextFactory();
+    scheduler = new RoundRobinScheduler();
+    block_device = new AhciBlockDevice();
+    program_loader = new BasicProgramLoader();
+    process_manager = new BasicProcessManager();
+
+    exit_syscall = new SyscallExitHandler();
 
     loader.load();
+
+    Panic.install(&mut System.panic_handler);
   }
 
   static func post_init() -> void {
-    physical_map.load();
-    graphics.load();
-    paging.load();
-    pmm.load();
-    vmm.load();
-
-    count: u32 = 0;
-
-    view: ArrayView<&MemoryMapEntry> = loader.get_memory_map().entries;
-
-    data: u8[5] = new u8[5]();
-
-    logger.log_null_terminated("Test");
-
-    table_entry: &mut PageEntry = System.paging.map_page(0x1000 as u64, 0x9000 as u64);
-
-    table_entry2: &mut PageEntry = System.paging.map_page(0x1000 as u64, 45056 as u64);
-
-
-    test1: &u8[] = (0x9003 as u64) as &u8[];
-    test2: &u8[] = (45059 as u64) as &u8[];
-    test1[0] = 69;
-    logger.log(test1[0] as i32);
-
-    test3: &u8[] = System.physical_map.physical_to_virtual(0x1003 as u64) as &u8[];
-
-    logger.log(test3[0] as i32);
-
-    logger.log(test2[0] as i32);
-  }
-
-  static func panic(reason: &u8[]) -> void {
-    panic_optional(new Optional<&u8[]>(reason));
-  }
-
-  static func panic() -> void {
-    panic_optional(new Optional<&u8[]>());
-  }
-
-  static func panic_optional(reason: Optional<&u8[]>) -> void {
-    // TODO: This is potentially unsafe
-    if (reason.is_present()) {
-      logger.log_null_terminated(reason.get_value());
+    System.physical_map.load();
+    System.graphics.load();
+    System.pmm.load();
+    System.page_mapper.load();
+    if (!System.block_device.initialize()) {
+      System.logger.log_null_terminated("block device failed");
     }
 
-    loader.halt();
+    System.process_manager.load();
+
+    System.tss.load();
+    System.gdt.load();
+    System.gdtr.load();
+    System.interrupt_table.load();
+    System.fatal_exception_handler.load();
+    System.interrupt_controller.load();
+    System.syscall_transport.load();
+    System.timer.load();
+    System.scheduler.load();
+
+    System.syscall_dispatcher.register(0L, &mut System.exit_syscall);
+
+    //System.scheduler.start();
+    System.cpu.halt();
+  }
+
+  static native func syscall_like(id: u32) -> void;
+  static func bal(id: u32) -> i32 {
+    return 0;
   }
 }

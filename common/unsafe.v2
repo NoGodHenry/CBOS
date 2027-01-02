@@ -1,3 +1,12 @@
 class Unsafe {
   static native func memory_set(ptr: u64, value: u8, length: u64) -> void;
+  static native func memory_copy(destination: u64, source: u64, length: u64) -> void;
+  static native func write8(ptr: u64, data: u8) -> void;
+  static native func read8(ptr: u64) -> u8;
+  static native func write32(ptr: u64, data: u32) -> void;
+  static native func read32(ptr: u64) -> u32;
+  static native func write64(ptr: u64, data: u64) -> void;
+  static native func read64(ptr: u64) -> u64;
+  static native func write16(ptr: u64, data: u16) -> void;
+  static native func read16(ptr: u64) -> u16;
 }

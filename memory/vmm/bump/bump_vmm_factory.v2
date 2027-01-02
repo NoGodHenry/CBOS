@@ -1,0 +1,17 @@
+#import "memory/vmm/common/vmm_factory"
+#import "main"
+#import "memory/common/box"
+
+class BumpVirtualMemoryManagerFactory impl VirtualMemoryManagerFactory {
+  virtual func create(root: &mut PhysicalPML4) -> VirtualMemoryManager {
+    state: u64 = System.cpu.save_and_disable_interrupts();
+
+    allocator: BumpVirtualMemoryManager = new BumpVirtualMemoryManager(
+      0x10000000L, root, true
+    );
+
+    System.cpu.restore_interrupts(state);
+
+    return allocator;
+  }
+}

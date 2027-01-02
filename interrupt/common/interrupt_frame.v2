@@ -1,0 +1,206 @@
+class InterruptFrame {
+  values: u64[22];
+
+  func r15() -> u64 {
+    return this.values[0];
+  }
+
+  mut func r15(value: u64) -> &mut InterruptFrame {
+    this.values[0] = value;
+    return this;
+  }
+
+  func r14() -> u64 {
+    return this.values[1];
+  }
+
+  mut func r14(value: u64) -> &mut InterruptFrame {
+    this.values[1] = value;
+    return this;
+  }
+
+  func r13() -> u64 {
+    return this.values[2];
+  }
+
+  mut func r13(value: u64) -> &mut InterruptFrame {
+    this.values[2] = value;
+    return this;
+  }
+
+  func r12() -> u64 {
+    return this.values[3];
+  }
+
+  mut func r12(value: u64) -> &mut InterruptFrame {
+    this.values[3] = value;
+    return this;
+  }
+
+  func r11() -> u64 {
+    return this.values[4];
+  }
+
+  mut func r11(value: u64) -> &mut InterruptFrame {
+    this.values[4] = value;
+    return this;
+  }
+
+  func r10() -> u64 {
+    return this.values[5];
+  }
+
+  mut func r10(value: u64) -> &mut InterruptFrame {
+    this.values[5] = value;
+    return this;
+  }
+
+  func r9() -> u64 {
+    return this.values[6];
+  }
+
+  mut func r9(value: u64) -> &mut InterruptFrame {
+    this.values[6] = value;
+    return this;
+  }
+
+  func r8() -> u64 {
+    return this.values[7];
+  }
+
+  mut func r8(value: u64) -> &mut InterruptFrame {
+    this.values[7] = value;
+    return this;
+  }
+
+  func rbp() -> u64 {
+    return this.values[8];
+  }
+
+  mut func rbp(value: u64) -> &mut InterruptFrame {
+    this.values[8] = value;
+    return this;
+  }
+
+  func rdi() -> u64 {
+    return this.values[9];
+  }
+
+  mut func rdi(value: u64) -> &mut InterruptFrame {
+    this.values[9] = value;
+    return this;
+  }
+
+  func rsi() -> u64 {
+    return this.values[10];
+  }
+
+  mut func rsi(value: u64) -> &mut InterruptFrame {
+    this.values[10] = value;
+    return this;
+  }
+
+  func rdx() -> u64 {
+    return this.values[11];
+  }
+
+  mut func rdx(value: u64) -> &mut InterruptFrame {
+    this.values[11] = value;
+    return this;
+  }
+
+  func rcx() -> u64 {
+    return this.values[12];
+  }
+
+  mut func rcx(value: u64) -> &mut InterruptFrame {
+    this.values[12] = value;
+    return this;
+  }
+
+  func rbx() -> u64 {
+    return this.values[13];
+  }
+
+  mut func rbx(value: u64) -> &mut InterruptFrame {
+    this.values[13] = value;
+    return this;
+  }
+
+  func rax() -> u64 {
+    return this.values[14];
+  }
+
+  mut func rax(value: u64) -> &mut InterruptFrame {
+    this.values[14] = value;
+    return this;
+  }
+
+  func exception() -> u64 {
+    return this.values[15];
+  }
+
+  mut func exception(value: u64) -> &mut InterruptFrame {
+    this.values[15] = value;
+    return this;
+  }
+
+  func error_code() -> u64 {
+    return this.values[16];
+  }
+
+  mut func error_code(value: u64) -> &mut InterruptFrame {
+    this.values[16] = value;
+    return this;
+  }
+
+  func rip() -> u64 {
+    return this.values[17];
+  }
+
+  mut func rip(value: u64) -> &mut InterruptFrame {
+    this.values[17] = value;
+    return this;
+  }
+
+  func cs() -> u64 {
+    return this.values[18];
+  }
+
+  mut func cs(value: u64) -> &mut InterruptFrame {
+    this.values[18] = value;
+    return this;
+  }
+
+  func rflags() -> u64 {
+    return this.values[19];
+  }
+
+  mut func rflags(value: u64) -> &mut InterruptFrame {
+    this.values[19] = value;
+    return this;
+  }
+
+  func rsp() -> u64 {
+    return this.values[20];
+  }
+
+  mut func rsp(value: u64) -> &mut InterruptFrame {
+    this.values[20] = value;
+    return this;
+  }
+
+  func ss() -> u64 {
+    return this.values[21];
+  }
+
+  mut func ss(value: u64) -> &mut InterruptFrame {
+    this.values[21] = value;
+    return this;
+  }
+
+  func from_user() -> bool {
+    privilege: u64 = this.cs() & 3L;
+    return privilege == 3L;
+  }
+}

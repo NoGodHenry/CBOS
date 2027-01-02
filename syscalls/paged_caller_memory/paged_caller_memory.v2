@@ -1,0 +1,24 @@
+#import "syscalls/common/caller_memory"
+#import "memory/paging/common/page_mapper"
+#import "syscalls/common/syscall_dispatcher"
+#import "main"
+
+class PagedCallerMemory impl CallerMemory {
+  static func user_limit() -> u64 {
+    return 0x0000800000000000L;
+  }
+
+  virtual func is_accessible(address: u64, length: u64) -> bool {
+    end: u64 = address + length;
+
+    if (end < address) {
+      return false;
+    }
+
+    if (end > PagedCallerMemory.user_limit()) {
+      return false;
+    }
+
+    return System.page_mapper.is_user_range_mapped(System.page_mapper.active_root(), address, length);
+  }
+}

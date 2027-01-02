@@ -1,0 +1,34 @@
+#import "tss/common/tss"
+#import "main"
+
+class AllocateStackTaskStateSegment impl TaskStateSegment {
+  entry: TaskStateSegmentEntry;
+  stack_base: u64;
+
+  new() {
+    this.entry = new TaskStateSegmentEntry();
+  }
+
+  mut virtual func load() -> void {
+    this.entry.clear();
+    this.stack_base = System.kmm.allocate(4096 as u64);
+    this.entry.rsp0(this.stack_base + 4096);
+    this.entry.io_map_base(104 as u16);
+  }
+
+  virtual func kernel_stack_base() -> u64 {
+    return this.stack_base;
+  }
+
+  mut virtual func get_entry() -> &mut TaskStateSegmentEntry {
+    return &mut entry;
+  }
+
+  mut virtual func get_ptr() -> u64 {
+    return &entry as u64;
+  }
+
+  mut virtual func set_kernel_stack(top: u64) -> void {
+    this.entry.rsp0(top);
+  }
+}

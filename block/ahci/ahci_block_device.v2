@@ -1,0 +1,412 @@
+#import "block/common/block_device"
+#import "memory/paging/common/mapping_flags"
+#import "memory/paging/common/pages"
+#import "common/optional"
+
+class AhciBlockDevice impl BlockDevice {
+  abar_virtual: u64;
+  port: u32;
+  command_list: u64;
+  fis_buffer: u64;
+  command_table: u64;
+  bounce_buffer: u64;
+  command_list_phys: u64;
+  fis_phys: u64;
+  command_table_phys: u64;
+  bounce_phys: u64;
+  sectors: u64;
+  initialized: bool;
+
+  new() {
+    this.abar_virtual = 0L;
+    this.port = 0;
+    this.command_list = 0L;
+    this.fis_buffer = 0L;
+    this.command_table = 0L;
+    this.bounce_buffer = 0L;
+    this.command_list_phys = 0L;
+    this.fis_phys = 0L;
+    this.command_table_phys = 0L;
+    this.bounce_phys = 0L;
+    this.sectors = 0L;
+    this.initialized = false;
+  }
+
+  static func mmio_virtual_base() -> u64 {
+    return 0xFFFFFFFFB0000000L;
+  }
+
+  static func pci_address(bus: u32, slot: u32, function: u32, offset: u32) -> u32 {
+    return (0x80000000L as u32)
+      | ((bus & 0xFF) << 16)
+      | ((slot & 0x1F) << 11)
+      | ((function & 0x7) << 8)
+      | (offset & 0xFC);
+  }
+
+  func pci_read32(bus: u32, slot: u32, function: u32, offset: u32) -> u32 {
+    System.ports.write32(0xCF8 as u16, AhciBlockDevice.pci_address(bus, slot, function, offset));
+
+    return System.ports.read32(0xCFC as u16);
+  }
+
+  func pci_write32(bus: u32, slot: u32, function: u32, offset: u32, value: u32) -> void {
+    System.ports.write32(0xCF8 as u16, AhciBlockDevice.pci_address(bus, slot, function, offset));
+    System.ports.write32(0xCFC as u16, value);
+  }
+
+  func find_controller() -> bool {
+    bus: u32 = 0;
+    while (bus < 256) {
+      slot: u32 = 0;
+      while (slot < 32) {
+        function: u32 = 0;
+        while (function < 8) {
+          vendor_device: u32 = this.pci_read32(bus, slot, function, 0);
+          vendor: u32 = vendor_device & 0xFFFF;
+          if (vendor != 0xFFFF) {
+            class_code: u32 = this.pci_read32(bus, slot, function, 8);
+            base_class: u32 = (class_code >> 24) & 0xFF;
+            subclass: u32 = (class_code >> 16) & 0xFF;
+            prog_if: u32 = (class_code >> 8) & 0xFF;
+            if (base_class == 1 && subclass == 6 && prog_if == 1) {
+              return this.setup_controller(bus, slot, function);
+            }
+          }
+          function = function + 1;
+        }
+        slot = slot + 1;
+      }
+      bus = bus + 1;
+    }
+
+    return false;
+  }
+
+  func setup_controller(bus: u32, slot: u32, function: u32) -> bool {
+    command: u32 = this.pci_read32(bus, slot, function, 4);
+    if ((command & 6) != 6) {
+      this.pci_write32(bus, slot, function, 4, command | 6);
+    }
+
+    bar_low: u32 = this.pci_read32(bus, slot, function, 0x24);
+    abar_physical: u64 = (bar_low as u64) & 0xFFFFFFF0L;
+    if ((bar_low & 6) == 4) {
+      high: u32 = this.pci_read32(bus, slot, function, 0x28);
+      abar_physical = abar_physical | ((high as u64) << 32);
+    }
+
+    if (abar_physical == 0L) {
+      return false;
+    }
+
+    this.abar_virtual = AhciBlockDevice.mmio_virtual_base();
+    System.page_mapper.map(
+      System.page_mapper.active_root(),
+      this.abar_virtual,
+      abar_physical,
+      MappingFlags.mmio()
+    );
+
+    // AHCI mode.
+    ghc: u32 = Unsafe.read32(this.abar_virtual + 4L);
+    Unsafe.write32(this.abar_virtual + 4L, ghc | (1 as u32) << 31);
+
+    return this.setup_page();
+  }
+
+  func setup_page() -> bool {
+    this.command_list = System.kmm.allocate(4096L, 4096L);
+    this.bounce_buffer = System.kmm.allocate(4096L, 4096L);
+
+    this.fis_buffer = this.command_list + 0x400L;
+    this.command_table = this.command_list + 0x500L;
+
+    list_mapping: Optional<u64> = System.physical_map.virtual_to_physical(this.command_list);
+    bounce_mapping: Optional<u64> = System.physical_map.virtual_to_physical(this.bounce_buffer);
+    if (list_mapping.is_empty()) {
+      return false;
+    }
+    if (bounce_mapping.is_empty()) {
+      return false;
+    }
+
+    this.command_list_phys = list_mapping.get_value_unsafe();
+    this.fis_phys = this.command_list_phys + 0x400L;
+    this.command_table_phys = this.command_list_phys + 0x500L;
+    this.bounce_phys = bounce_mapping.get_value_unsafe();
+    return true;
+  }
+
+  mut virtual func initialize() -> bool {
+    if (this.initialized) {
+      return true;
+    }
+
+    if (!this.find_controller()) {
+      return false;
+    }
+
+    implemented: u32 = Unsafe.read32(this.abar_virtual + 0x0CL);
+    port_index: u32 = 0;
+    while (port_index < 32) {
+      if ((implemented & ((1 as u32) << port_index)) != 0) {
+        port_base: u64 = this.abar_virtual + 0x100L + (port_index as u64) * 0x80L;
+        ssts: u32 = Unsafe.read32(port_base + 0x28L);
+        det: u32 = ssts & 0xF;
+        if (det == 3) {
+          signature: u32 = Unsafe.read32(port_base + 0x24L);
+          if (signature == 0x00000101 || signature == (0xFFFFFFFFL as u32)) {
+            this.port = port_index;
+            if (this.initialize_port(port_base)) {
+              if (this.identify_device(port_base)) {
+                this.initialized = true;
+                return true;
+              }
+            }
+          }
+        }
+      }
+      port_index = port_index + 1;
+    }
+
+    return false;
+  }
+
+  func initialize_port(port_base: u64) -> bool {
+    command: u32 = Unsafe.read32(port_base + 0x18L);
+
+    // Stop the command engine.
+    if ((command & 1) != 0) {
+      Unsafe.write32(port_base + 0x18L, command & (0xFFFFFFFEL as u32));
+      waited: u32 = 0;
+      while ((Unsafe.read32(port_base + 0x18L) & 0x8000) != 0 && waited < 100000) {
+        waited = waited + 1;
+      }
+    }
+
+    command = Unsafe.read32(port_base + 0x18L);
+    if ((command & 0x10) != 0) {
+      Unsafe.write32(port_base + 0x18L, command & (0xFFFFFFEFL as u32));
+      waited: u32 = 0;
+      while ((Unsafe.read32(port_base + 0x18L) & 0x4000) != 0 && waited < 100000) {
+        waited = waited + 1;
+      }
+    }
+
+    Unsafe.write32(port_base + 0x00L, (this.command_list_phys & 0xFFFFFFFFL) as u32);
+    Unsafe.write32(port_base + 0x04L, (this.command_list_phys >> 32) as u32);
+    Unsafe.write32(port_base + 0x08L, (this.fis_phys & 0xFFFFFFFFL) as u32);
+    Unsafe.write32(port_base + 0x0CL, (this.fis_phys >> 32) as u32);
+
+    Unsafe.write32(port_base + 0x10L, 0xFFFFFFFFL as u32);
+    Unsafe.write32(port_base + 0x30L, 0xFFFFFFFFL as u32);
+
+    command = Unsafe.read32(port_base + 0x18L);
+    Unsafe.write32(port_base + 0x18L, command | 0x10);
+
+    waited: u32 = 0;
+    while ((Unsafe.read32(port_base + 0x18L) & 0x4000) == 0 && waited < 100000) {
+      waited = waited + 1;
+    }
+
+    command = Unsafe.read32(port_base + 0x18L);
+    Unsafe.write32(port_base + 0x18L, command | 1);
+
+    waited = 0;
+    while ((Unsafe.read32(port_base + 0x18L) & 0x8000) == 0 && waited < 100000) {
+      waited = waited + 1;
+    }
+
+    return (Unsafe.read32(port_base + 0x18L) & 0x8000) != 0;
+  }
+
+  func port_base() -> u64 {
+    return this.abar_virtual + 0x100L + (this.port as u64) * 0x80L;
+  }
+
+  func fill_fis(command: u8, lba: u64, count: u16) -> void {
+    // H2D Register FIS (type 0x27, C=1): feature at 3, LBA[0..2] at 4..6,
+    // device at 7, LBA[3..5] at 8..10, sector count at 12..13.
+    Unsafe.memory_set(this.command_table, 0 as u8, 64L);
+    Unsafe.write8(this.command_table + 0L, 0x27 as u8);
+    Unsafe.write8(this.command_table + 1L, 0x80 as u8);
+    Unsafe.write8(this.command_table + 2L, command);
+    Unsafe.write8(this.command_table + 3L, 0 as u8);
+    Unsafe.write8(this.command_table + 4L, (lba & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 5L, ((lba >> 8) & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 6L, ((lba >> 16) & 0xFF) as u8);
+    device_value: u8 = 0x40 as u8;
+    if (command == (0xEC as u8)) {
+      device_value = 0 as u8;
+    }
+    Unsafe.write8(this.command_table + 7L, device_value);
+    Unsafe.write8(this.command_table + 8L, ((lba >> 24) & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 9L, ((lba >> 32) & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 10L, ((lba >> 40) & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 11L, 0 as u8);
+    Unsafe.write8(this.command_table + 12L, (count & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 13L, ((count >> 8) & 0xFF) as u8);
+    Unsafe.write8(this.command_table + 14L, 0 as u8);
+    Unsafe.write8(this.command_table + 15L, 0 as u8);
+  }
+
+  func issue(command: u8, lba: u64, count: u16, write: bool, bytes: u32) -> bool {
+    base: u64 = this.port_base();
+
+    // Wait while the device is busy.
+    waited: u32 = 0;
+    while ((Unsafe.read32(base + 0x20L) & 0x80) != 0 && waited < 1000000) {
+      waited = waited + 1;
+    }
+
+    Unsafe.write32(base + 0x10L, 0xFFFFFFFFL as u32);
+    Unsafe.write32(base + 0x30L, 0xFFFFFFFFL as u32);
+
+    this.fill_fis(command, lba, count);
+
+    // Build a one-entry PRDT pointing at the physical bounce buffer. AHCI
+    // command header DW0: CFL=5 dwords at bits 0..4, WRITE at bit 6,
+    // PRDTL at bits 16..31.
+    prdt_count: u32 = 0;
+    if (bytes > 0) {
+      prdt: u64 = this.command_table + 0x80L;
+      Unsafe.write32(prdt + 0L, (this.bounce_phys & 0xFFFFFFFFL) as u32);
+      Unsafe.write32(prdt + 4L, (this.bounce_phys >> 32) as u32);
+      Unsafe.write32(prdt + 8L, 0);
+      Unsafe.write32(prdt + 12L, ((bytes - 1) & 0x1FFFFF) as u32);
+      prdt_count = 1;
+    }
+
+    header: u64 = this.command_list;
+    Unsafe.memory_set(header, 0 as u8, 32L);
+    flags: u32 = 5 | (prdt_count << 16);
+    if (write) {
+      flags = flags | (1 << 6);
+    }
+    Unsafe.write32(header + 0L, flags);
+    Unsafe.write32(header + 4L, 0);
+    Unsafe.write32(header + 8L, (this.command_table_phys & 0xFFFFFFFFL) as u32);
+    Unsafe.write32(header + 12L, (this.command_table_phys >> 32) as u32);
+
+    Unsafe.write32(base + 0x38L, (1 as u32) << this.port);
+
+    waited = 0;
+    finished: bool = false;
+    while (!finished && waited < 1000000) {
+      if ((Unsafe.read32(base + 0x38L) & ((1 as u32) << this.port)) == 0) {
+        finished = true;
+      } else if ((Unsafe.read32(base + 0x10L) & ((1 as u32) << 30)) != 0) {
+        finished = true;
+      } else {
+        waited = waited + 1;
+      }
+    }
+
+    if (!finished) {
+      return false;
+    }
+
+    interrupt_status: u32 = Unsafe.read32(base + 0x10L);
+    task_file: u32 = Unsafe.read32(base + 0x20L);
+    if ((interrupt_status & ((1 as u32) << 30)) != 0) {
+      return false;
+    }
+    if ((task_file & (0x21 as u32)) != 0) {
+      return false;
+    }
+
+    return true;
+  }
+
+  func identify_device(port_base: u64) -> bool {
+    if (!this.issue(0xEC as u8, 0L, 1 as u16, false, 512 as u32)) {
+      return false;
+    }
+
+    lba48_low: u64 = Unsafe.read16(this.bounce_buffer + 200L) as u64;
+    lba48_mid1: u64 = Unsafe.read16(this.bounce_buffer + 202L) as u64;
+    lba48_mid2: u64 = Unsafe.read16(this.bounce_buffer + 204L) as u64;
+    lba48_high: u64 = Unsafe.read16(this.bounce_buffer + 206L) as u64;
+    capacity48: u64 = lba48_low | (lba48_mid1 << 16) | (lba48_mid2 << 32) | (lba48_high << 48);
+
+    if (capacity48 != 0L) {
+      this.sectors = capacity48;
+      return true;
+    }
+
+    lba28_low: u64 = Unsafe.read16(this.bounce_buffer + 120L) as u64;
+    lba28_high: u64 = Unsafe.read16(this.bounce_buffer + 122L) as u64;
+    this.sectors = lba28_low | (lba28_high << 16);
+    return this.sectors != 0L;
+  }
+
+  virtual func block_size() -> u32 {
+    return 512;
+  }
+
+  virtual func block_count() -> u64 {
+    return this.sectors;
+  }
+
+  mut virtual func read_blocks(first: u64, count: u32, buffer: u64) -> bool {
+    if (!this.initialized) {
+      return false;
+    }
+    if (first > this.sectors) {
+      return false;
+    }
+    if ((count as u64) > this.sectors - first) {
+      return false;
+    }
+
+    // Transfer in chunks that fit the single-page bounce buffer (8 sectors).
+    remaining: u32 = count;
+    current_lba: u64 = first;
+    destination: u64 = buffer;
+    while (remaining > 0) {
+      chunk: u32 = remaining;
+      if (chunk > 8) {
+        chunk = 8;
+      }
+      if (!this.issue(0x24 as u8, current_lba, chunk as u16, false, chunk * 512)) {
+        return false;
+      }
+      Unsafe.memory_copy(destination, this.bounce_buffer, (chunk as u64) * 512L);
+      destination = destination + (chunk as u64) * 512L;
+      current_lba = current_lba + (chunk as u64);
+      remaining = remaining - chunk;
+    }
+    return true;
+  }
+
+  mut virtual func write_blocks(first: u64, count: u32, buffer: u64) -> bool {
+    if (!this.initialized) {
+      return false;
+    }
+    if (first > this.sectors) {
+      return false;
+    }
+    if ((count as u64) > this.sectors - first) {
+      return false;
+    }
+
+    remaining: u32 = count;
+    current_lba: u64 = first;
+    source: u64 = buffer;
+    while (remaining > 0) {
+      chunk: u32 = remaining;
+      if (chunk > 8) {
+        chunk = 8;
+      }
+      Unsafe.memory_copy(this.bounce_buffer, source, (chunk as u64) * 512L);
+      if (!this.issue(0x34 as u8, current_lba, chunk as u16, true, chunk * 512)) {
+        return false;
+      }
+      source = source + (chunk as u64) * 512L;
+      current_lba = current_lba + (chunk as u64);
+      remaining = remaining - chunk;
+    }
+    return true;
+  }
+}

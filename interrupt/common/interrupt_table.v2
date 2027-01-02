@@ -1,0 +1,7 @@
+#import "common/loadable"
+#import "gdt/common/gdt"
+#import "interrupt/common/interrupt_table_entry"
+
+inline interface InterruptTable extends Loadable {
+  mut virtual func set_user_callable(vector: u32, callable: bool) -> void;
+}

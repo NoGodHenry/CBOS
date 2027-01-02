@@ -1,0 +1,9 @@
+#import "interrupt/common/interrupt_frame"
+#import "interrupt_handler/common/interrupt_handler"
+
+inline interface InterruptRouter {
+  mut virtual func register(vector: u32, handler: &mut InterruptHandler) -> void;
+  mut virtual func unregister(vector: u32) -> void;
+
+  virtual func handle(frame: &InterruptFrame) -> void;
+}

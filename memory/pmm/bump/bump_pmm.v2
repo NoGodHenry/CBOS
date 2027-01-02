@@ -1,41 +1,90 @@
 #import "memory/pmm/common/pmm"
+#import "memory/paging/common/pages"
 #import "common/optional"
 #import "main"
+#import "kernel/common/panic"
 
 class BumpPhysicalMemoryManager impl PhysicalMemoryManager, Loadable {
-  start: u64;
-  end: u64;
-  index: u64;
+  entry_index: u32;
+  next_address: u64;
+  region_end: u64;
 
   new() {
-    start = 0;
-    end = 0;
+    this.entry_index = 0;
+    this.next_address = 0L;
+    this.region_end = 0L;
   }
 
   mut virtual func load() -> void {
+    this.entry_index = 0;
+    this.next_address = 0L;
+    this.region_end = 0L;
+
+    if (!this.select_next_region()) {
+      Panic.panic("No usable memory found!");
+    }
+  }
+
+  mut func select_next_region() -> bool {
     table: &mut MemoryMapTable = System.loader.get_memory_map();
-    usableMemory: Optional<&MemoryMapEntry> = table.get_usable_memory();
-    if (!usableMemory.is_present()) {
-      System.panic("No usable memory found!");
-      return;
+
+    while (this.entry_index < table.entries.size) {
+      entry: &MemoryMapEntry = table.entries.get_at(this.entry_index);
+      this.entry_index = this.entry_index + 1;
+
+      if (table.is_usable_memory(entry)) {
+        region_start: u64 = Pages.page_align_up(entry.base);
+        region_limit: u64 = entry.base + entry.length;
+
+        if (region_limit >= entry.base) {
+          region_stop: u64 = Pages.page_align_down(region_limit);
+          if (region_stop > region_start) {
+            this.next_address = region_start;
+            this.region_end = region_stop;
+            return true;
+          }
+        }
+      }
     }
 
-    this.start = Paging.page_align_up(usableMemory.get_value_unsafe().base);
-    this.end = usableMemory.get_value_unsafe().length + this.start;
-    this.index = this.start;
+    return false;
   }
 
   func pointer_alloc(size: u64) -> u64 {
-    if (index + size >= end) {
-      System.panic("Out of memory!");
+    aligned_size: u64 = Pages.page_align_up(size);
+    if (aligned_size == 0L) {
+      Panic.panic("Invalid allocation size!");
     }
 
-    index = Paging.page_align_up(index + size);
+    while (true) {
+      next_candidate: u64 = this.next_address + aligned_size;
+      if (next_candidate >= this.next_address && next_candidate <= this.region_end) {
+        result: u64 = this.next_address;
+        this.next_address = next_candidate;
+        return result;
+      }
 
-    return index;
+      if (!this.select_next_region()) {
+        Panic.panic("Out of memory!");
+      }
+    }
   }
 
   virtual func alloc_aligned() -> u64 {
-    return pointer_alloc(4096 as u64);
+    return this.pointer_alloc(4096 as u64);
+  }
+
+  virtual func alloc_pages(count: u64) -> u64 {
+    if (count == 0L) {
+      return 0L;
+    }
+    if (count > 0x10000000000L) {
+      Panic.panic("Invalid page count!");
+    }
+    return this.pointer_alloc(count * 4096L);
+  }
+
+  virtual func free(ptr: u64) -> void {
+
   }
 }

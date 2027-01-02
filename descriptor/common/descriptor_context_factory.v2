@@ -1,0 +1,5 @@
+#import "descriptor/common/descriptor_context"
+
+inline interface DescriptorContextFactory {
+  virtual func create() -> DescriptorContext;
+}

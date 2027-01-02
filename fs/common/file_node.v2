@@ -1,0 +1,26 @@
+class FileNode {
+  first_cluster: u32;
+  size: u64;
+  directory: bool;
+  entry_location: u64;
+  entry_index: u32;
+  valid: bool;
+
+  new() {
+    this.first_cluster = 0;
+    this.size = 0;
+    this.directory = false;
+    this.entry_location = 0xFFFFFFFFFFFFFFFFL;
+    this.entry_index = 0;
+    this.valid = false;
+  }
+
+  new(first_cluster: u32, size: u64, directory: bool, entry_location: u64, entry_index: u32, valid: bool) {
+    this.first_cluster = first_cluster;
+    this.size = size;
+    this.directory = directory;
+    this.entry_location = entry_location;
+    this.entry_index = entry_index;
+    this.valid = valid;
+  }
+}

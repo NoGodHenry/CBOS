@@ -1,0 +1,8 @@
+#import "interrupt/common/interrupt_frame"
+#import "common/optional"
+#import "descriptor/common/descriptor_object"
+
+inline interface DescriptorSerializer {
+  virtual func serialize(descriptor: DescriptorObject, destination: ArrayMutableView<u64>) -> void;
+  virtual func deserialize(frame: ArrayView<u64>) -> Optional<DescriptorObject>;
+}

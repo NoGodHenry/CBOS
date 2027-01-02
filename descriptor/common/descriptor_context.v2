@@ -1,0 +1,5 @@
+#import "descriptor/common/descriptor_namespace"
+
+inline interface DescriptorContext {
+  mut virtual func current() -> &mut DescriptorNamespace;
+}

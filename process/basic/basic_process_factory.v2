@@ -1,0 +1,22 @@
+#import "thread/common/thread"
+#import "address_space/common/address_space"
+#import "address_space/common/address_space_factory"
+#import "process/basic/basic_process"
+#import "process/common/process_factory"
+
+class BasicProcessFactory impl ProcessFactory {
+  identifier: u32;
+
+  new() {
+    this.identifier = 0;
+  }
+
+  virtual func create() -> Process {
+    this.identifier = this.identifier + 1;
+
+    return new BasicProcess(
+      this.identifier,
+      System.address_space_factory.create()
+    );
+  }
+}

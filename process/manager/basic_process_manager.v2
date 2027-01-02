@@ -1,0 +1,215 @@
+#import "process/common/process_manager"
+#import "process/common/process"
+#import "process/common/thread_iterator"
+#import "thread/common/thread"
+#import "thread/common/thread_state"
+#import "common/optional"
+#import "common/string"
+#import "object/common/kernel_object"
+#import "main"
+
+class BasicProcessManager impl ProcessManager {
+  processes: Optional<Process>[8];
+  next_pid: u32;
+
+  new() {
+    this.next_pid = 1;
+
+    index: u32 = 0;
+    while (index < 8) {
+      this.processes[index] = new Optional<Process>();
+      index = index + 1;
+    }
+  }
+
+  mut virtual func load() -> void {
+  }
+
+  mut virtual func spawn(path: String) -> Optional<u32> {
+    // TODO: resolve `path` to a KernelObject through the VFS once a filesystem
+    // implementation is wired into the kernel. Until then spawn fails cleanly
+    // without consuming a process slot or PID.
+    file: Optional<&mut KernelObject> = new Optional<&mut KernelObject>();
+    if (file.is_empty()) {
+      return new Optional<u32>();
+    }
+
+    slot: Optional<u32> = this.free_slot();
+    if (slot.is_empty()) {
+      return new Optional<u32>();
+    }
+
+    index: u32 = slot.get_value_unsafe();
+    pid: u32 = this.next_pid;
+
+    this.processes[index] = new Optional<Process>(System.process_factory.create());
+    process: &mut Process = this.processes[index].get_mut_unsafe();
+    process.set_identifier(pid);
+    // NOTE: BasicProcess currently stores the String view by reference; callers
+    // must pass a string whose backing storage outlives the process record.
+    process.set_name(path);
+
+    image: &mut KernelObject = file.get_value();
+
+    if (!System.program_loader.load(process, image)) {
+      this.processes[index] = new Optional<Process>();
+      System.logger.log_null_terminated("Failed to start a process!");
+      return new Optional<u32>();
+    }
+
+    this.next_pid = pid + 1;
+    process.mark_ready();
+
+    iterator: ThreadIterator = process.thread_iterator();
+    while (iterator.has_next()) {
+      thread_optional: Optional<&mut Thread> = iterator.get_mut();
+      if (thread_optional.is_present()) {
+        thread: &mut Thread = thread_optional.get_value_unsafe();
+        if (thread.state() != ThreadState.finished()) {
+          System.scheduler.spawn(thread);
+        }
+      }
+    }
+
+    return new Optional<u32>(pid);
+  }
+
+  virtual func current() -> &mut Process {
+    if (!System.scheduler.has_current_thread()) {
+      Panic.panic("no current process");
+    }
+    pid: u32 = System.scheduler.current_thread().identifier();
+    found: Optional<&mut Process> = this.find(pid);
+    if (found.is_empty()) {
+      Panic.panic("no current process");
+    }
+
+    return found.get_value_unsafe();
+  }
+
+  virtual func find(pid: u32) -> Optional<&mut Process> {
+    index: u32 = 0;
+    while (index < 8) {
+      if (this.processes[index].is_present()) {
+        process: &mut Process = this.processes[index].get_mut_unsafe();
+        if (process.ready() && !process.finished() && process.identifier() == pid) {
+          return new Optional<&mut Process>(process);
+        }
+      }
+      index = index + 1;
+    }
+
+    return new Optional<&mut Process>();
+  }
+
+  virtual func find_ref(pid: u32) -> Optional<&Process> {
+    index: u32 = 0;
+    while (index < 8) {
+      if (this.processes[index].is_present()) {
+        process: &Process = this.processes[index].get_ref_unsafe();
+        if (process.ready() && !process.finished() && process.identifier() == pid) {
+          return new Optional<&Process>(process);
+        }
+      }
+      index = index + 1;
+    }
+
+    return new Optional<&Process>();
+  }
+
+  mut virtual func kill(pid: u32) -> bool {
+    found: Optional<&mut Process> = this.find(pid);
+    if (found.is_empty()) {
+      return false;
+    }
+
+    process: &mut Process = found.get_value_unsafe();
+    process.mark_finished();
+
+    has_current: bool = System.scheduler.has_current_thread();
+    current_identifier: u32 = 0;
+    if (has_current) {
+      current_identifier = System.scheduler.current_thread().identifier();
+    }
+    thread_iterator: ThreadIterator = process.thread_iterator();
+
+    while (thread_iterator.has_next()) {
+      thread_optional: Optional<&mut Thread> = thread_iterator.get_mut();
+      if (thread_optional.is_present()) {
+        thread: &mut Thread = thread_optional.get_value_unsafe();
+        thread.set_state(ThreadState.finished());
+        // The currently executing thread is switched out by exit_current below;
+        // other threads are cancelled in the scheduler.
+        if (pid != current_identifier) {
+          System.scheduler.cancel(thread);
+        }
+      }
+    }
+
+    if (has_current && pid == current_identifier) {
+      System.scheduler.exit_current(0 as i64);
+    }
+
+    return true;
+  }
+
+  virtual func slot_count() -> u32 {
+    return 8;
+  }
+
+  mut virtual func process_at(index: u32) -> Optional<&mut Process> {
+    if (index >= 8) {
+      return new Optional<&mut Process>();
+    }
+
+    if (this.processes[index].is_empty()) {
+      return new Optional<&mut Process>();
+    }
+
+    process: &mut Process = this.processes[index].get_mut_unsafe();
+    if (!process.ready() || process.finished()) {
+      return new Optional<&mut Process>();
+    }
+
+    return new Optional<&mut Process>(process);
+  }
+
+  virtual func count() -> u32 {
+    total: u32 = 0;
+    index: u32 = 0;
+    while (index < 8) {
+      if (this.processes[index].is_present()
+          && this.processes[index].get_ref().ready()
+          && !this.processes[index].get_ref().finished()) {
+        total = total + 1;
+      }
+      index = index + 1;
+    }
+
+    return total;
+  }
+
+  func free_slot() -> Optional<u32> {
+    has_current: bool = System.scheduler.has_current_thread();
+    current_identifier: u32 = 0;
+    if (has_current) {
+      current_identifier = System.scheduler.current_thread().identifier();
+    }
+
+    index: u32 = 0;
+    while (index < 8) {
+      if (this.processes[index].is_empty()) {
+        return new Optional<u32>(index);
+      }
+
+      process: &Process = this.processes[index].get_ref_unsafe();
+      if (!process.ready() && (!has_current || process.identifier() != current_identifier)) {
+        return new Optional<u32>(index);
+      }
+
+      index = index + 1;
+    }
+
+    return new Optional<u32>();
+  }
+}

@@ -1,0 +1,14 @@
+#import "memory/paging/common/page_table"
+#import "memory/paging/common/page_entry"
+#import "common/loadable"
+#import "common/unsafe"
+
+class Pages {
+  static func page_align_up(in: u64) -> u64 {
+    return (in + 4095) & (~(4095 as u64));
+  }
+
+  static func page_align_down(in: u64) -> u64 {
+    return in & (~(4095 as u64));
+  }
+}

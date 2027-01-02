@@ -1,0 +1,18 @@
+#import "main"
+#import "memory/common/allocator"
+#import "address_space/common/address_space_factory"
+#import "address_space/paged_fragmented/paged_fragmented_address_space"
+#import "address_space/common/address_space"
+
+class PagedFragmentedAddressSpaceFactory impl AddressSpaceFactory {
+  virtual func create() -> AddressSpace {
+    state: u64 = System.cpu.save_and_disable_interrupts();
+
+    pml4: Pair<&mut PML4, &mut PhysicalPML4> = System.paging_factory.create();
+    vmm: VirtualMemoryManager = System.vmm_factory.create(pml4.get_second());
+    address_space: PagedFragmentedAddressSpace = new PagedFragmentedAddressSpace(pml4, vmm);
+
+    System.cpu.restore_interrupts(state);
+    return address_space;
+  }
+}

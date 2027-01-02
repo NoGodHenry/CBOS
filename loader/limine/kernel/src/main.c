@@ -38,81 +38,79 @@ static void hcf(void) {
     }
 }
 
-void LimineLoader_static_load_static_0(void);
-void LimineLoader_post_init_static_0(void);
-void LimineLoader_set_static_framebuffer_static_3(void*, int, int);
-void LimineLoader_set_static_memory_map_static_2(void*, int);
-void LimineLoader_test_static_1(unsigned long);
-void SystemFont_populate_font_static_1(const char*);
+void LimineLoader_static_load_static_0_(void);
+void LimineLoader_post_init_static_0_(void);
+void LimineLoader_set_static_framebuffer_static_3_(void*, int, int);
+void LimineLoader_set_static_memory_map_static_2_(void*, int);
+void LimineLoader_test_static_1_(unsigned long);
+void SystemFont_populate_font_static_1_(const char*);
 
 extern const char fontdata_8x16[4096];
 
-extern void LimineLoader_halt_program_static_0() {
-    hcf();
-}
-
-extern unsigned long LimineLoader_get_hhdm_static_0() {
+unsigned long LimineLoader_get_hhdm_static_0() {
     if (hhdm_request.response == NULL) {
         hcf();
     }
+
     if (hhdm_request.response->offset != (hhdm_request.response->offset & ~4095)) {
       hcf();
-     }
+    }
+
     return hhdm_request.response->offset;
 }
 
-extern unsigned long LimineLoader_get_page_address_static_0() {
+unsigned long LimineLoader_get_page_address_static_0() {
   unsigned long cr3;
   asm volatile ("mov %%cr3, %0": "=r"(cr3));
   return (cr3 & ~4095);
 }
 
-extern void Paging_flush_paging_static_1(void *page) {
-	__asm__ volatile ("invlpg (%0)" :: "r" (page) : "memory");
-}
-
-extern void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {
+void Unsafe_memory_set_static_3(void* ptr, unsigned char value, unsigned long length) {
   memset(ptr, value, length);
 }
 
-//void BumpPhysicalMemoryManager_print_num_static_1(long);
-extern void BumpPhysicalMemoryManager_pointer_print_static_1(void* address) {
-  //BumpPhysicalMemoryManager_print_num_static_1((long) address) ;
+void Unsafe_memory_copy_static_3(void* destination, void* source, unsigned long length) {
+  memcpy(destination, source, length);
+}
+
+void System_syscall_like_static_1(int id) {
 }
 
 void kmain(void) {
-    if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == false) {
-        hcf();
-    }
 
-    if (framebuffer_request.response == NULL
-     || framebuffer_request.response->framebuffer_count < 1) {
-        hcf();
-    }
-
-    SystemFont_populate_font_static_1(fontdata_8x16);
-
-    LimineLoader_static_load_static_0();
-
-    for (uint64_t i = 0; i < framebuffer_request.response->framebuffer_count; i++) {
-        struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[i];
-
-        if (framebuffer->memory_model != LIMINE_FRAMEBUFFER_RGB || framebuffer->bpp != 32) {
-            hcf();
-        }
-
-        LimineLoader_set_static_framebuffer_static_3(framebuffer->address, framebuffer->width, framebuffer->height);
-    }
-
-    if (memmap_request.response->entry_count == 0)
-      hcf();
-
-    LimineLoader_set_static_memory_map_static_2(memmap_request.response->entries, memmap_request.response->entry_count);
-
-    LimineLoader_post_init_static_0();
-
-    //LimineLoader_test_static_1(hhdm_request.response->offset);
-    //LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
-
+  if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == false) {
     hcf();
+  }
+
+  if (framebuffer_request.response == NULL
+   || framebuffer_request.response->framebuffer_count < 1) {
+     hcf();
+  }
+
+  SystemFont_populate_font_static_1_(fontdata_8x16);
+
+  LimineLoader_static_load_static_0_();
+  hcf();
+
+  for (uint64_t i = 0; i < framebuffer_request.response->framebuffer_count; i++) {
+    struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[i];
+
+    if (framebuffer->memory_model != LIMINE_FRAMEBUFFER_RGB || framebuffer->bpp != 32) {
+      hcf();
+    }
+
+    LimineLoader_set_static_framebuffer_static_3_(framebuffer->address, framebuffer->width, framebuffer->height);
+  }
+
+  if (memmap_request.response->entry_count == 0)
+    hcf();
+
+  LimineLoader_set_static_memory_map_static_2_(memmap_request.response->entries, memmap_request.response->entry_count);
+
+  LimineLoader_post_init_static_0_();
+
+  //LimineLoader_test_static_1(hhdm_request.response->offset);
+  //LimineLoader_test_static_1(hhdm_request.response->offset & ~4095);
+
+  hcf();
 }

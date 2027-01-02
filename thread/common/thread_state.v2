@@ -1,0 +1,21 @@
+class ThreadState {
+  static func free() -> u32 {
+    return 0;
+  }
+
+  static func ready() -> u32 {
+    return 1;
+  }
+
+  static func running() -> u32 {
+    return 2;
+  }
+
+  static func sleeping() -> u32 {
+    return 3;
+  }
+
+  static func finished() -> u32 {
+    return 4;
+  }
+}

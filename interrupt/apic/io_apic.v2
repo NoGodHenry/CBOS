@@ -1,0 +1,55 @@
+#import "memory/paging/common/mapping_flags"
+
+class IoApic {
+  base: u64;
+
+  new() {
+    this.base = 0 as u64;
+  }
+
+  static func default_physical_base() -> u64 {
+    return 0xFEC00000L; // TODO: read from ACPI MADT
+  }
+
+  static func reg_select() -> u64 {
+    return 0x00 as u64;
+  }
+
+  static func reg_window() -> u64 {
+    return 0x10 as u64;
+  }
+
+  static func redirection_table() -> u32 {
+    return 0x10;
+  }
+
+  static func entry_masked() -> u32 {
+    return 1 << 16;
+  }
+
+  mut func load() -> void {
+    this.base = System.physical_map.physical_to_virtual(IoApic.default_physical_base());
+
+    System.page_mapper.map(
+      System.page_mapper.active_root(),
+      this.base,
+      IoApic.default_physical_base(),
+      MappingFlags.mmio()
+    );
+  }
+
+  mut func route(input: u32, vector: u32, destination: u32) -> void {
+    index: u32 = IoApic.redirection_table() + 2 * input;
+    this.write(index + 1, destination);
+    this.write(index, vector);
+  }
+
+  mut func mask(input: u32) -> void {
+    this.write(IoApic.redirection_table() + 2 * input, IoApic.entry_masked());
+  }
+
+  func write(index: u32, value: u32) -> void {
+    Unsafe.write32((this.base + IoApic.reg_select()) as u64, index);
+    Unsafe.write32((this.base + IoApic.reg_window()) as u64, value);
+  }
+}

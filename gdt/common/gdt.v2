@@ -1,0 +1,19 @@
+#import "gdt/common/gdt_entry"
+
+inline interface GlobalDescriptorTable extends Loadable {
+  mut virtual func get_entry(id: u32) -> &mut GlobalDescriptionTableEntry;
+  virtual func size() -> u32;
+  virtual func internal_table_ptr() -> u64;
+
+  virtual func get_kernel_code_selector() -> u32;
+  virtual func get_kernel_data_selector() -> u32;
+
+  virtual func get_userspace_code_selector() -> u32;
+  virtual func get_userspace_data_selector() -> u32;
+
+  virtual func get_tss_selector() -> u32;
+
+  static func get_selector(index: u32, rpl: u32) -> u32 {
+    return (index << 3) | rpl;
+  }
+}

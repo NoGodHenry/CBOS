@@ -1,0 +1,10 @@
+inline interface Cpu {
+  virtual func enable_interrupts() -> void;
+  virtual func disable_interrupts() -> void;
+  virtual func save_and_disable_interrupts() -> u64;
+  virtual func restore_interrupts(state: u64) -> void;
+  virtual func wait_for_interrupt() -> void;
+  virtual func enable_interrupts_and_wait() -> void;
+  virtual func halt() -> void;
+  virtual func fault_address() -> u64;
+}

@@ -1,3 +1,5 @@
+#import "kernel/common/panic"
+
 class Optional<P> {
   present: bool;
   value: P;
@@ -15,9 +17,33 @@ class Optional<P> {
     return this.value;
   }
 
+  mut func get_mut_unsafe() -> &mut P {
+    return &mut this.value;
+  }
+
+  mut func get_mut() -> &mut P {
+    if (!this.present) {
+      Panic.panic("Tried to get a value of undefined optional!");
+    }
+
+    return &mut this.value;
+  }
+
+  mut func get_ref_unsafe() -> &P {
+    return &this.value;
+  }
+
+  mut func get_ref() -> &P {
+    if (!this.present) {
+      Panic.panic("Tried to get a value of undefined optional!");
+    }
+
+    return &this.value;
+  }
+
   func get_value() -> P {
     if (!this.present) {
-      System.panic("Tried to get a value of undefined optional!");
+      Panic.panic("Tried to get a value of undefined optional!");
     }
 
     return this.value;

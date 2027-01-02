@@ -1,0 +1,75 @@
+#import "object/common/kernel_object"
+#import "fs/common/file_system"
+#import "fs/common/file_node"
+#import "fs/common/open_flags"
+#import "object/common/io_error"
+
+class OpenFile impl KernelObject {
+  fs: &mut FileSystem;
+  node: FileNode;
+  position: u64;
+  flags: OpenFlags;
+
+  new(fs: &mut FileSystem, node: FileNode, flags: OpenFlags) {
+    this.fs = fs;
+    this.node = node;
+    this.position = 0;
+    this.flags = flags;
+  }
+
+  virtual func rights() -> Rights {
+    return Rights.create()
+      .with_read(this.flags.is_read())
+      .with_seek(true)
+      .with_write(this.flags.is_write());
+  }
+
+  mut virtual func read(buffer: u64, length: u64) -> i64 {
+    if (!this.flags.is_read()) {
+      return IoError.no_access();
+    }
+
+    result: i64 = this.fs.read(&this.node, this.position, buffer, length);
+    if (result > 0) {
+      this.position = this.position + result as u64;
+    }
+
+    return result;
+  }
+
+  mut virtual func write(buffer: u64, length: u64) -> i64 {
+    if (!this.flags.is_write()) {
+      return IoError.no_access();
+    }
+
+    result: i64 = this.fs.write(&mut this.node, this.position, buffer, length);
+    if (result > 0) {
+      this.position = this.position + result as u64;
+    }
+
+    return result;
+  }
+
+  mut virtual func seek(offset: i64, whence: u32) -> i64 {
+    base: i64 = 0L;
+    if (whence == 1) {
+      base = this.position as i64;
+    } else if (whence == 2) {
+      base = this.node.size as i64;
+    } else if (whence != 0) {
+      return IoError.invalid();
+    }
+
+    next: i64 = base + offset;
+    if (next < 0L) {
+      return IoError.invalid();
+    }
+
+    this.position = next as u64;
+    return next;
+  }
+
+  mut virtual func close() -> void {
+    this.fs.close(&mut this.node);
+  }
+}

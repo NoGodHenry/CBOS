@@ -1,0 +1,31 @@
+#import "memory/paging/common/paging_factory"
+#import "main"
+#import "memory/common/box"
+#import "common/unsafe"
+
+class PhysicalPagingFactory impl PagingFactory {
+
+  virtual func create() -> Pair<&mut PML4, &mut PhysicalPML4> {
+    page_addr: u64 = System.pmm.alloc_aligned();
+
+    return create(
+        System.physical_map.physical_to_virtual(page_addr),
+        page_addr
+    );
+  }
+
+  virtual func create(virtual_address: u64, physical_address: u64) -> Pair<&mut PML4, &mut PhysicalPML4> {
+    pml4: &mut PML4 = new Box<PML4>(
+      virtual_address,
+      4096 as u64,
+      System.loader.get_page_table()
+    ).get_mut();
+
+    Unsafe.memory_set(virtual_address, 0 as u8, 2048L);
+
+    return new Pair<&mut PML4, &mut PhysicalPML4>(
+      pml4,
+      physical_address as &mut PhysicalPML4
+    );
+  }
+}

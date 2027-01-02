@@ -1,0 +1,32 @@
+#import "memory/kmm/common/kmm"
+#import "main"
+#import "common/optional"
+
+class PhysicalProxyKernelMemoryManager impl KernelMemoryManager {
+
+  mut virtual func allocate(size: u64, alignment: u64) -> u64 {
+    state: u64 = System.cpu.save_and_disable_interrupts();
+
+    pages: u64 = (size + 4095L) / 4096L;
+    if (pages == 0L) {
+      pages = 1L;
+    }
+    physical: u64 = System.pmm.alloc_pages(pages);
+    result: u64 = System.physical_map.physical_to_virtual(physical);
+
+    System.cpu.restore_interrupts(state);
+    return result;
+  }
+
+  mut virtual func allocate_page() -> u64 {
+    return this.allocate(4096 as u64, 4096 as u64);
+  }
+
+  mut virtual func free(ptr: u64) -> void {
+    mapping: Optional<u64> = System.physical_map.virtual_to_physical(ptr);
+
+    if (mapping.is_present()) {
+      System.pmm.free(mapping.get_value_unsafe());
+    }
+  }
+}

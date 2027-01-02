@@ -1,0 +1,17 @@
+class Pair<A, B> {
+  first: A;
+  second: B;
+
+  new(first: A, second: B) {
+    this.first = first;
+    this.second = second;
+  }
+
+  func get_first() -> A {
+    return first;
+  }
+
+  func get_second() -> B {
+    return second;
+  }
+}

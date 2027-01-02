@@ -1,7 +1,10 @@
 #import "memory/paging/common/page_table"
 #import "memory/pmm/common/allocation_block"
 #import "main"
+#import "common/loadable"
 
-interface PhysicalMemoryManager {
+inline interface PhysicalMemoryManager extends Loadable {
   virtual func alloc_aligned() -> u64;
+  virtual func alloc_pages(count: u64) -> u64;
+  virtual func free(ptr: u64) -> void;
 }

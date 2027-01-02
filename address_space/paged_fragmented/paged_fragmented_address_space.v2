@@ -1,0 +1,22 @@
+#import "address_space/common/address_space"
+#import "address_space/common/address_space"
+#import "memory/vmm/bump/bump_vmm"
+#import "main"
+
+class PagedFragmentedAddressSpace impl AddressSpace {
+  pml4: Pair<&mut PML4, &mut PhysicalPML4>;
+  vmm: VirtualMemoryManager;
+
+  new(pml4: Pair<&mut PML4, &mut PhysicalPML4>, vmm: VirtualMemoryManager) {
+    this.pml4 = pml4;
+    this.vmm = vmm;
+  }
+
+  mut virtual func pml4_table() -> Pair<&mut PML4, &mut PhysicalPML4> {
+    return this.pml4;
+  }
+
+  mut virtual func vmm() -> &mut VirtualMemoryManager {
+    return &mut this.vmm;
+  }
+}

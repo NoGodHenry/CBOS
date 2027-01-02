@@ -1,0 +1,38 @@
+#import "cpu/common/port_io"
+
+class X86PortIo impl PortIo {
+  virtual func read8(port: u16) -> u8 {
+   return X86PortIo.native_read8(port);
+  }
+
+  virtual func read16(port: u16) -> u16 {
+    return X86PortIo.native_read16(port);
+  }
+
+  virtual func read32(port: u16) -> u32 {
+    return X86PortIo.native_read32(port);
+  }
+
+  virtual func write8(port: u16, value: u8) -> void {
+    X86PortIo.native_write8(port, value);
+  }
+
+  virtual func write16(port: u16, value: u16) -> void {
+    X86PortIo.native_write16(port, value);
+  }
+
+  virtual func write32(port: u16, value: u32) -> void {
+    X86PortIo.native_write32(port, value);
+  }
+
+  virtual func io_wait() -> void {
+    X86PortIo.native_write8(0x80 as u16, 0 as u8);
+  }
+
+  static native func native_read8(port: u16) -> u8;
+  static native func native_read16(port: u16) -> u16;
+  static native func native_read32(port: u16) -> u32;
+  static native func native_write8(port: u16, value: u8) -> void;
+  static native func native_write16(port: u16, value: u16) -> void;
+  static native func native_write32(port: u16, value: u32) -> void;
+}

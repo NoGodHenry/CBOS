@@ -1,0 +1,5 @@
+#import "syscalls/common/syscall_request"
+
+inline interface SyscallHandler {
+  mut virtual func handle(request: &mut SyscallRequest) -> void;
+}

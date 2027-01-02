@@ -1,0 +1,21 @@
+#import "descriptor/common/descriptor_serializer"
+#import "descriptor/indexed_descriptor/indexed_descriptor_object"
+#import "common/optional"
+
+class IndexedDescriptorSerializer impl DescriptorSerializer {
+
+  virtual func serialize(descriptor: DescriptorObject, destination: ArrayMutableView<u64>) -> void {
+    if (destination.size < descriptor.word_count()) {
+      Panic.panic("Invalid descriptor size");
+    }
+
+    descriptor.write(destination);
+  }
+
+  virtual func deserialize(frame: ArrayView<u64>) -> Optional<DescriptorObject> {
+    if (frame.size < 1) {
+      return new Optional<DescriptorObject>();
+    }
+    return new Optional<DescriptorObject>(new IndexedDescriptorObject(frame.get_at(0) as u32));
+  }
+}

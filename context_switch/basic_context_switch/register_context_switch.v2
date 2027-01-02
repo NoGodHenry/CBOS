@@ -1,0 +1,43 @@
+#import "memory/paging/common/physical_pml4"
+#import "context_switch/common/context_switch"
+#import "context_switch/basic_context_switch/basic_register_data"
+
+class RegisterContextSwitch impl ContextSwitch {
+  bootstrap_slot: u64;
+
+  new() {
+    this.bootstrap_slot = 0;
+  }
+
+  mut virtual func prepare(thread: &mut Thread, entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void {
+    thread.set_saved_rsp(
+      BasicRegisterData.prepare(
+        thread.kernel_stack_top(),
+        entry,
+        user_stack,
+        code_selector,
+        data_selector
+      )
+    );
+  }
+
+  mut virtual func switch(source: &mut Thread, destination: &mut Thread) -> void {
+    root: &mut PhysicalPML4 = destination.address_space().pml4_table().get_second();
+    System.page_mapper.activate(root);
+    System.tss.set_kernel_stack(destination.kernel_stack_top());
+    BasicRegisterData.switch_stacks(source.saved_rsp_slot(), destination.saved_rsp());
+  }
+
+  mut virtual func start(thread: &mut Thread) -> void {
+    root: &mut PhysicalPML4 = thread.address_space().pml4_table().get_second();
+    System.page_mapper.activate(root);
+    System.tss.set_kernel_stack(thread.kernel_stack_top());
+    BasicRegisterData.switch_stacks((&mut this.bootstrap_slot) as u64, thread.saved_rsp());
+  }
+
+  virtual func enter_user(entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void {
+    RegisterContextSwitch.native_enter_user(entry, user_stack, code_selector, data_selector);
+  }
+
+  static native func native_enter_user(rip: u64, rsp: u64, cs: u64, ss: u64) -> void;
+}

@@ -1,0 +1,66 @@
+#import "interrupt/common/interrupt_controller"
+#import "interrupt/apic/lapic"
+#import "interrupt/apic/io_apic"
+
+class Apic impl InterruptController {
+  lapic: Lapic;
+  io_apic: IoApic;
+
+  new() {
+    this.lapic = new Lapic();
+    this.io_apic = new IoApic();
+  }
+
+  static func base_vector() -> u32 {
+    return 32;
+  }
+
+  static func spurious_vector() -> u32 {
+    return 0xFF;
+  }
+
+  static func input_for(irq: u32) -> u32 {
+    if (irq == 0) {
+      return 2;
+    }
+
+    return irq;
+  }
+
+  mut virtual func load() -> void {
+    disable_pic8259();
+
+    //System.interrupt_router.register(Apic.spurious_vector(), this);
+    this.lapic.load(Apic.spurious_vector());
+    this.io_apic.load();
+  }
+
+  virtual func vector_for(irq: u32) -> u32 {
+    return Apic.base_vector() + irq;
+  }
+
+  mut virtual func mask(irq: u32) -> void {
+    this.io_apic.mask(Apic.input_for(irq));
+  }
+
+  mut virtual func unmask(irq: u32) -> void {
+    this.io_apic.route(Apic.input_for(irq), this.vector_for(irq), this.lapic.destination());
+  }
+
+  mut virtual func end_of_interrupt(irq: u32) -> void {
+    this.lapic.end_of_interrupt();
+  }
+
+  static func disable_pic8259() -> void {
+    System.ports.write8(0x20 as u16, 0x11 as u8);
+    System.ports.write8(0xA0 as u16, 0x11 as u8);
+    System.ports.write8(0x21 as u16, 32 as u8);
+    System.ports.write8(0xA1 as u16, 40 as u8);
+    System.ports.write8(0x21 as u16, 4 as u8);
+    System.ports.write8(0xA1 as u16, 2 as u8);
+    System.ports.write8(0x21 as u16, 0x01 as u8);
+    System.ports.write8(0xA1 as u16, 0x01 as u8);
+    System.ports.write8(0x21 as u16, 0xFF as u8);
+    System.ports.write8(0xA1 as u16, 0xFF as u8);
+  }
+}

@@ -1,0 +1,21 @@
+#import "descriptor/common/descriptor_object"
+
+class IndexedDescriptorObject impl DescriptorObject {
+  id: u32;
+
+  new(id: u32) {
+    this.id = id;
+  }
+
+  func id() -> u32 {
+    return this.id;
+  }
+
+  virtual func word_count() -> u32 {
+    return 1;
+  }
+
+  mut virtual func write(destination: ArrayMutableView<u64>) -> void {
+    destination.set(0, this.id as u64);
+  }
+}

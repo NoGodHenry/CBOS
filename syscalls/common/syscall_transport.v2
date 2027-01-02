@@ -1,0 +1,5 @@
+#import "common/loadable"
+
+inline interface SyscallTransport extends Loadable {
+  //
+}

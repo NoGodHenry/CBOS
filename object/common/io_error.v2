@@ -1,0 +1,37 @@
+class IoError {
+	static func bad_descriptor() -> i64 {
+		return -1L;
+	}
+
+	static func wrong_kind() -> i64 {
+		return -2L;
+	}
+
+	static func no_access() -> i64 {
+		return -3L;
+	}
+
+	static func not_found() -> i64 {
+		return -4L;
+	}
+
+	static func exists() -> i64 {
+		return -5L;
+	}
+
+	static func no_space() -> i64 {
+		return -6L;
+	}
+
+	static func not_supported() -> i64 {
+		return -7L;
+	}
+
+	static func closed_peer() -> i64 {
+		return -8L;
+	}
+
+	static func invalid() -> i64 {
+		return -9L;
+	}
+}

@@ -1,0 +1,10 @@
+#import "thread/common/thread"
+
+inline interface ContextSwitch {
+  mut virtual func prepare(thread: &mut Thread, entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void;
+  mut virtual func switch(source: &mut Thread, destination: &mut Thread) -> void;
+
+  mut virtual func start(thread: &mut Thread) -> void;
+
+  virtual func enter_user(entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> void;
+}

@@ -1,0 +1,9 @@
+#import "syscalls/common/syscall_handler"
+#import "main"
+
+class SyscallSleepHandler impl SyscallHandler {
+
+  mut virtual func handle(request: &mut SyscallRequest) -> void {
+    System.timer.sleep_ticks(50 as u64);
+  }
+}

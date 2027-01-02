@@ -1,0 +1,24 @@
+#import "address_space/common/address_space"
+#import "common/array"
+#import "thread/process_owned/process_owned_thread"
+#import "process/common/thread_iterator"
+
+inline interface Process {
+  mut virtual func add_thread() -> Optional<&mut Thread>;
+  mut virtual func address_space() -> &mut AddressSpace;
+  mut virtual func thread_iterator() -> ThreadIterator;
+
+  virtual func identifier() -> u32;
+  mut virtual func set_identifier(pid: u32) -> void;
+
+  virtual func ready() -> bool;
+  // called when finished loading
+  mut virtual func mark_ready() -> void;
+
+  virtual func finished() -> bool;
+
+  mut virtual func mark_finished() -> void;
+
+  virtual func get_name() -> &String;
+  mut virtual func set_name(path: String) -> void;
+}

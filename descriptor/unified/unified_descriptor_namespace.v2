@@ -1,0 +1,29 @@
+#import "descriptor/common/descriptor_namespace"
+#import "object/common/rights"
+#import "descriptor/common/descriptor_table"
+
+class UnifiedDescriptorNamespace impl DescriptorNamespace {
+  table: DescriptorTable;
+
+  new(table: DescriptorTable) {
+    this.table = table;
+  }
+
+  mut virtual func attach(object: &mut KernelObject) -> Optional<DescriptorObject> {
+    return this.table.insert(object);
+  }
+
+  mut virtual func resolve(object: DescriptorObject) -> Optional<&mut KernelObject> {
+    found: Optional<&mut KernelObject> = this.table.lookup(object);
+
+    return found;
+  }
+
+  mut virtual func detach(object: DescriptorObject) -> Optional<&mut KernelObject> {
+    if (this.resolve(object).is_empty()) {
+      return new Optional<&mut KernelObject>();
+    }
+
+    return this.table.remove(object);
+  }
+}

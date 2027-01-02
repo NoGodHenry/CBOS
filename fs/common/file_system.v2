@@ -1,0 +1,19 @@
+#import "common/loadable"
+#import "common/string"
+#import "common/optional"
+#import "fs/common/file_node"
+
+inline interface FileSystem extends Loadable {
+  virtual func mounted() -> bool;
+
+  virtual func lookup(path: String) -> Optional<FileNode>;
+  mut virtual func create_file(path: String) -> Optional<FileNode>;
+  mut virtual func create_directory(path: String) -> bool;
+
+  virtual func read(node: &FileNode, offset: u64, buffer: u64, length: u64) -> i64;
+  mut virtual func write(node: &mut FileNode, offset: u64, buffer: u64, length: u64) -> i64;
+  mut virtual func truncate(node: &mut FileNode) -> bool;
+
+  virtual func list(path: String, buffer: u64, capacity: u64) -> i64;
+  mut virtual func close(node: &mut FileNode) -> void;
+}

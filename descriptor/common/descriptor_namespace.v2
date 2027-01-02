@@ -1,0 +1,9 @@
+#import "descriptor/common/descriptor_object"
+#import "common/optional"
+#import "object/common/kernel_object"
+
+inline interface DescriptorNamespace {
+  mut virtual func attach(object: &mut KernelObject) -> Optional<DescriptorObject>;
+  mut virtual func resolve(object: DescriptorObject) -> Optional<&mut KernelObject>;
+  mut virtual func detach(object: DescriptorObject) -> Optional<&mut KernelObject>;
+}

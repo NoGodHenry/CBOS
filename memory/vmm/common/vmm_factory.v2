@@ -1,0 +1,6 @@
+#import "memory/vmm/common/vmm"
+#import "memory/paging/common/pml4"
+
+inline interface VirtualMemoryManagerFactory {
+  virtual func create(root: &mut PhysicalPML4) -> VirtualMemoryManager;
+}
