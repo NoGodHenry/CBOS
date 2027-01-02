@@ -1,0 +1,4 @@
+inline interface Mouse {
+  virtual func get_x() -> u32;
+  virtual func get_y() -> u32;
+}

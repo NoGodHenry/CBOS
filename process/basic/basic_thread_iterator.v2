@@ -16,7 +16,13 @@ class BasicThreadIterator impl ThreadIterator {
   }
 
   virtual func get_mut() -> Optional<&mut Thread> {
-    entry: &mut Optional<Thread> = view.get_mut_at(this.index);
+    if (!this.has_next()) {
+      return new Optional<&mut Thread>();
+    }
+
+    entry: &mut Optional<Thread> = this.view.get_mut_at(this.index);
+    this.index = this.index + 1;
+
     if (entry.is_empty()) {
       return new Optional<&mut Thread>();
     }
@@ -25,7 +31,13 @@ class BasicThreadIterator impl ThreadIterator {
   }
 
   virtual func get() -> Optional<&Thread> {
-    entry: &Optional<Thread> = view.get_ref_at(this.index);
+    if (!this.has_next()) {
+      return new Optional<&Thread>();
+    }
+
+    entry: &Optional<Thread> = this.view.get_ref_at(this.index);
+    this.index = this.index + 1;
+
     if (entry.is_empty()) {
       return new Optional<&Thread>();
     }

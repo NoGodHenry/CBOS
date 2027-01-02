@@ -2,8 +2,11 @@
 #import "loader/common/memory_map"
 #import "common/loadable"
 
-interface Loader extends Loadable {
+inline interface Loader extends Loadable {
   mut virtual func get_framebuffer() -> &mut LoaderFramebuffer;
   mut virtual func get_memory_map() -> &mut MemoryMapTable;
   mut virtual func get_page_table() -> &mut PML4;
+
+  mut virtual func set_framebuffer(array: &mut u32[], width: u32, height: u32) -> void;
+  mut virtual func set_memory_map(entries: &MemoryMapEntry&[], entries_size: u32) -> void;
 }

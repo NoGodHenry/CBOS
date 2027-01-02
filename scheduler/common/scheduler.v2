@@ -2,7 +2,7 @@
 #import "timer/common/tick_listener"
 #import "thread/common/thread"
 
-interface Scheduler extends Loadable, TickListener {
+inline interface Scheduler extends Loadable, TickListener {
   mut virtual func spawn(thread: &mut Thread) -> i32;
 
   // all current thread dependent
@@ -13,6 +13,8 @@ interface Scheduler extends Loadable, TickListener {
 
   virtual func current_thread() -> &Thread;
   mut virtual func mut_current_thread() -> &mut Thread;
+
+  virtual func has_current_thread() -> bool;
 
   // trampoline
   mut virtual func run_current() -> void;

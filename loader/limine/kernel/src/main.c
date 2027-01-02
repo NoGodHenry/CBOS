@@ -77,6 +77,7 @@ void System_syscall_like_static_1(int id) {
 }
 
 void kmain(void) {
+
   if (LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision) == false) {
     hcf();
   }
@@ -89,6 +90,7 @@ void kmain(void) {
   SystemFont_populate_font_static_1_(fontdata_8x16);
 
   LimineLoader_static_load_static_0_();
+  hcf();
 
   for (uint64_t i = 0; i < framebuffer_request.response->framebuffer_count; i++) {
     struct limine_framebuffer *framebuffer = framebuffer_request.response->framebuffers[i];

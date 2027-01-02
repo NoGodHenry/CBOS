@@ -27,6 +27,7 @@ class ProcessOwnedThread impl Thread {
     this.kernel_stack_top = kernel_stack_top;
 
     this.state = ThreadState.free();
+    this.identifier = 0;
 
     this.saved_rsp_value = 0;
     this.wake_tick_value = 0;
@@ -104,7 +105,7 @@ class ProcessOwnedThread impl Thread {
     return this.identifier;
   }
 
-  mut virtual func set_identifier(id: u32) -> u32 {
+  mut virtual func set_identifier(id: u32) -> void {
     this.identifier = id;
   }
 }

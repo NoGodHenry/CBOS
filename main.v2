@@ -70,20 +70,19 @@
 #import "process/manager/basic_process_manager"
 #import "syscalls/basic_handler/syscall_exit_thread"
 
-// TODO: Replace all with inline types
 class System {
-  static loader: LimineLoader;
-  static font: SystemFont;
-  static logger: DirectTerminalLogger;
-  static graphics: TerminalGraphics;
-  static pmm: BumpPhysicalMemoryManager;
-  static vmm_factory: BumpVirtualMemoryManagerFactory;
-  static paging_factory: PhysicalPagingFactory;
+  static loader: Loader;
+  static font: Font;
+  static logger: Logger;
+  static graphics: Graphics;
+  static pmm: PhysicalMemoryManager;
+  static vmm_factory: VirtualMemoryManagerFactory;
+  static paging_factory: PagingFactory;
   static kmm: KernelMemoryManager;
-  static physical_map: HigherHalfDirectMap;
+  static physical_map: PhysicalMap;
   static address_space_factory: AddressSpaceFactory;
-  static thread_factory: ProcessOwnedThreadFactory;
-  static process_factory: BasicProcessFactory;
+  static thread_factory: ThreadFactory;
+  static process_factory: ProcessFactory;
   static context_switch: ContextSwitch;
   static gdt: GlobalDescriptorTable;
   static gdtr: GlobalDescriptorTableRegistry;
@@ -97,10 +96,10 @@ class System {
   static syscall_dispatcher: SyscallDispatcher;
   static syscall_transport: SyscallTransport;
   static panic_handler: PanicHandler;
-  static fatal_exception_handler: FatalExceptionHandler;
+  static fatal_exception_handler: InterruptHandler;
   static interrupt_controller: InterruptController;
   static timer: Timer;
-  static descriptor_serializer: IndexedDescriptorSerializer;
+  static descriptor_serializer: DescriptorSerializer;
   static descriptor_context_factory: DescriptorContextFactory;
   static block_device: BlockDevice;
   static scheduler: Scheduler;
@@ -120,6 +119,7 @@ class System {
     physical_map = new HigherHalfDirectMap();
     vmm_factory = new BumpVirtualMemoryManagerFactory();
     address_space_factory = new PagedFragmentedAddressSpaceFactory();
+    thread_factory = new ProcessOwnedThreadFactory();
     process_factory = new BasicProcessFactory();
     context_switch = new RegisterContextSwitch();
     gdt = new FixedSizeGlobalDescriptorTable();
@@ -160,6 +160,7 @@ class System {
     if (!System.block_device.initialize()) {
       System.logger.log_null_terminated("block device failed");
     }
+
     System.process_manager.load();
 
     System.tss.load();
@@ -174,8 +175,8 @@ class System {
 
     System.syscall_dispatcher.register(0L, &mut System.exit_syscall);
 
-    //System.process_manager.spawn(String.from_null_terminated("/bin/shell.bin"));
-    System.scheduler.start();
+    //System.scheduler.start();
+    System.cpu.halt();
   }
 
   static native func syscall_like(id: u32) -> void;

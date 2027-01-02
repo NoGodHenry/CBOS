@@ -16,6 +16,6 @@ class IndexedDescriptorObject impl DescriptorObject {
   }
 
   mut virtual func write(destination: ArrayMutableView<u64>) -> void {
-    destination.set(1, this.id as u64);
+    destination.set(0, this.id as u64);
   }
 }

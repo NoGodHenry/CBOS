@@ -1,18 +1,25 @@
+#import "thread/common/thread_factory"
 #import "thread/process_owned/process_owned_thread"
 #import "address_space/common/address_space"
-#import "thread/common/thread_factory"
+#import "memory/paging/common/mapping_flags"
 
 class ProcessOwnedThreadFactory impl ThreadFactory {
   virtual func create(address_space: &mut AddressSpace) -> Thread {
-    stack_ptr: u64 = address_space.vmm().allocate_pages(8L, MappingFlags.create().with_user(true).with_writable(true)) as u64;
-    kernel_ptr: u64 = System.kmm.allocate(8 * 4096L, 4096L);
+    stack_pages: u64 = 16L;
+    kernel_stack_pages: u64 = 64L;
+
+    stack_ptr: u64 = address_space.vmm().allocate_pages(
+      stack_pages,
+      MappingFlags.create().with_user(true).with_writable(true)
+    );
+    kernel_ptr: u64 = System.kmm.allocate(kernel_stack_pages * 4096L, 4096L);
 
     return new ProcessOwnedThread(
        address_space,
        stack_ptr,
-       stack_ptr + 8 * 4096,
+       stack_ptr + stack_pages * 4096L,
        kernel_ptr,
-       kernel_ptr + 8 * 4096
+       kernel_ptr + kernel_stack_pages * 4096L
     );
   }
 }

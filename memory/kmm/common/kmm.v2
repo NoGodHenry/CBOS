@@ -1,5 +1,5 @@
 #import "memory/common/allocator"
 
-interface KernelMemoryManager extends Allocator {
+inline interface KernelMemoryManager extends Allocator {
 
 }

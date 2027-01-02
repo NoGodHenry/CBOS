@@ -30,15 +30,10 @@ class FixedTableSyscallDispatcher impl SyscallDispatcher {
 
   mut virtual func dispatch(request: &mut SyscallRequest) -> void {
     limit: u64 = FixedTableSyscallDispatcher.slot_count() as u64;
-      System.logger.log_hex("handlign ", limit);
-      System.logger.log_hex("handlign ", request.number);
 
     if (request.number < limit) {
       index: u32 = request.number as u32;
-      System.logger.log_null_terminated("handlign");
-
       if (this.slots[index].is_present()) {
-        System.logger.log_null_terminated("present");
         this.slots[index].get_value_unsafe().handle(request);
         return;
       }

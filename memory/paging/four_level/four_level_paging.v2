@@ -57,7 +57,7 @@ class FourLevelPaging impl PageMapper {
     leaf.no_execute(!flags.is_executable());
     leaf.present(true);
 
-    if (root == (this.active_root() as u64)) {
+    if ((root as u64) == (this.active_root() as u64)) {
       FourLevelPaging.invalidate(virtual_address);
     }
   }

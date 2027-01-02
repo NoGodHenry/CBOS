@@ -8,7 +8,7 @@ class BasicProcessFactory impl ProcessFactory {
   identifier: u32;
 
   new() {
-    this.identifier = identifier;
+    this.identifier = 0;
   }
 
   virtual func create() -> Process {

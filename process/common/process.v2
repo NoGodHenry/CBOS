@@ -4,7 +4,7 @@
 #import "process/common/thread_iterator"
 
 inline interface Process {
-  mut virtual func add_thread() -> &mut Thread;
+  mut virtual func add_thread() -> Optional<&mut Thread>;
   mut virtual func address_space() -> &mut AddressSpace;
   mut virtual func thread_iterator() -> ThreadIterator;
 
@@ -13,11 +13,11 @@ inline interface Process {
 
   virtual func ready() -> bool;
   // called when finished loading
-  mut virtual func mark_ready() -> bool;
+  mut virtual func mark_ready() -> void;
 
   virtual func finished() -> bool;
 
-  mut virtual func mark_finished() -> bool;
+  mut virtual func mark_finished() -> void;
 
   virtual func get_name() -> &String;
   mut virtual func set_name(path: String) -> void;

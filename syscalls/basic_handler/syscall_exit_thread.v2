@@ -1,10 +1,9 @@
 #import "syscalls/common/syscall_handler"
 #import "main"
-#import "vfs/common/open_file"
 
 class SyscallExitHandler impl SyscallHandler {
 
   mut virtual func handle(request: &mut SyscallRequest) -> void {
-    System.scheduler.exit_current(request.arguments[0] as u64);
+    System.scheduler.exit_current(request.arguments[0] as i64);
   }
 }

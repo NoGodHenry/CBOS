@@ -56,6 +56,7 @@ class RoundRobinScheduler impl Scheduler {
 
     thread.set_state(ThreadState.ready());
     if (!this.enqueue(thread)) {
+      thread.set_state(ThreadState.free());
       return -1;
     }
     return 0;
@@ -103,6 +104,10 @@ class RoundRobinScheduler impl Scheduler {
 
   mut virtual func mut_current_thread() -> &mut Thread {
     return this.current;
+  }
+
+  virtual func has_current_thread() -> bool {
+    return this.has_current;
   }
 
   mut virtual func run_current() -> void {

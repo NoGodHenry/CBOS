@@ -13,7 +13,8 @@ class RamDisk impl BlockDevice {
   }
 
   mut virtual func initialize() -> bool {
-    //
+    // RAM disk is ready as soon as it is constructed.
+    return true;
   }
 
   virtual func block_size() -> u32 {

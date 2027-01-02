@@ -28,8 +28,6 @@ class InterruptSyscallTransport impl SyscallTransport, InterruptHandler {
     request.arguments[5] = frame.r9();
     request.result = 0L;
 
-    System.logger.log(frame.rax());
-    System.logger.log(request.number);
     System.syscall_dispatcher.dispatch(&mut request);
 
     frame.rax(request.result);

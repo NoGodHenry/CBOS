@@ -163,7 +163,6 @@ class AhciBlockDevice impl BlockDevice {
                 this.initialized = true;
                 return true;
               }
-            } else {
             }
           }
         }
@@ -227,6 +226,8 @@ class AhciBlockDevice impl BlockDevice {
   }
 
   func fill_fis(command: u8, lba: u64, count: u16) -> void {
+    // H2D Register FIS (type 0x27, C=1): feature at 3, LBA[0..2] at 4..6,
+    // device at 7, LBA[3..5] at 8..10, sector count at 12..13.
     Unsafe.memory_set(this.command_table, 0 as u8, 64L);
     Unsafe.write8(this.command_table + 0L, 0x27 as u8);
     Unsafe.write8(this.command_table + 1L, 0x80 as u8);
@@ -264,6 +265,9 @@ class AhciBlockDevice impl BlockDevice {
 
     this.fill_fis(command, lba, count);
 
+    // Build a one-entry PRDT pointing at the physical bounce buffer. AHCI
+    // command header DW0: CFL=5 dwords at bits 0..4, WRITE at bit 6,
+    // PRDTL at bits 16..31.
     prdt_count: u32 = 0;
     if (bytes > 0) {
       prdt: u64 = this.command_table + 0x80L;
@@ -356,6 +360,7 @@ class AhciBlockDevice impl BlockDevice {
       return false;
     }
 
+    // Transfer in chunks that fit the single-page bounce buffer (8 sectors).
     remaining: u32 = count;
     current_lba: u64 = first;
     destination: u64 = buffer;

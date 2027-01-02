@@ -17,6 +17,6 @@ class HigherHalfDirectMap impl PhysicalMap {
       Panic.panic("Outside of mappable range");
     }
 
-    return virtual_pointer - loader.get_hhdm_offset();
+    return new Optional<u64>(virtual_pointer - loader.get_hhdm_offset());
   }
 }

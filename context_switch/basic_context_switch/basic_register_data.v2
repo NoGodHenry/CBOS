@@ -1,6 +1,5 @@
 class BasicRegisterData {
  static func prepare(kernel_stack_top: u64, entry: u64, user_stack: u64, code_selector: u64, data_selector: u64) -> u64 {
-    frame_offset: u64 = 56L;
     total_bytes: u64 = 56L + 176L;
     pointer: u64 = kernel_stack_top - total_bytes;
 

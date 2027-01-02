@@ -1,4 +1,5 @@
 #import "memory/paging/common/mapping_flags"
+
 class IoApic {
   base: u64;
 

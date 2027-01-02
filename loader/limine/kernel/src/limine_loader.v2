@@ -9,9 +9,14 @@
 class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
   framebuffer: LimineFramebuffer;
   memory_map: LimineMemoryMapTable;
+  page_table_address: u64;
+
+  new() {
+    this.page_table_address = 0L;
+  }
 
   mut virtual func load() -> void {
-
+    this.page_table_address = get_page_address();
   }
   
   static func static_load() -> void {
@@ -30,11 +35,11 @@ class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
     System.post_init();
   }
 
-  mut func set_framebuffer(array: &mut u32[], width: u32, height: u32) -> void {
+  mut virtual func set_framebuffer(array: &mut u32[], width: u32, height: u32) -> void {
     this.framebuffer = new LimineFramebuffer(array, width, height);
   }
 
-  mut func set_memory_map(entries: &MemoryMapEntry&[], entries_size: u32) -> void {
+  mut virtual func set_memory_map(entries: &MemoryMapEntry&[], entries_size: u32) -> void {
     this.memory_map = new LimineMemoryMapTable(new ArrayView<&MemoryMapEntry>(entries, entries_size));
   }
 
@@ -47,7 +52,7 @@ class LimineLoader impl Loader, LoaderHigherHalfDirectMap {
   }
 
   mut virtual func get_page_table() -> &mut PML4 {
-    return (get_page_address() + get_hhdm()) as &mut PML4;
+    return (this.page_table_address + get_hhdm()) as &mut PML4;
   }
 
   virtual func get_hhdm_offset() -> u64 {

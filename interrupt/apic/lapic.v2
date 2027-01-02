@@ -42,8 +42,6 @@ class Lapic {
   mut func load(spurious_vector: u32) -> void {
     physical: u64 = Lapic.physical_base();
     this.base = System.physical_map.physical_to_virtual(physical);
-    System.logger.log_hex("loader root: ", System.loader.get_page_table() as u64);
-    System.logger.log_hex("active root: ", System.page_mapper.active_root() as u64);
 
     System.page_mapper.map(
       System.page_mapper.active_root(),

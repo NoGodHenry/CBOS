@@ -1,4 +1,4 @@
-void Unsafe_write32_static_2(int* addr, unsigned int val) {
+void Unsafe_write32_static_2(unsigned int* addr, unsigned int val) {
   *addr = val;
 }
 
@@ -6,15 +6,15 @@ void Unsafe_write8_static_2(unsigned char* addr, unsigned char val) {
   *addr = val;
 }
 
-void Unsafe_write64_static_2(long* addr, unsigned long val) {
+void Unsafe_write64_static_2(unsigned long* addr, unsigned long val) {
   *addr = val;
 }
 
-void Unsafe_write16_static_2(short* addr, unsigned short val) {
+void Unsafe_write16_static_2(unsigned short* addr, unsigned short val) {
   *addr = val;
 }
 
-unsigned long Unsafe_read64_static_1(long* addr) {
+unsigned long Unsafe_read64_static_1(unsigned long* addr) {
   return *addr;
 }
 

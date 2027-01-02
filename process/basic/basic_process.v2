@@ -28,7 +28,7 @@ class BasicProcess impl Process {
   }
 
   // TODO: Add locking, thread removing
-  mut virtual func add_thread() -> &mut Thread {
+  mut virtual func add_thread() -> Optional<&mut Thread> {
     state: u64 = System.cpu.save_and_disable_interrupts();
     slot: Optional<u32> = this.free_slot();
     if (slot.is_empty()) {
@@ -37,15 +37,15 @@ class BasicProcess impl Process {
 
     index: u32 = slot.get_value_unsafe();
 
-    this.threads[index] = System.thread_factory.create(&mut address_space);
+    this.threads[index] = new Optional<Thread>(System.thread_factory.create(&mut this.address_space));
     this.threads[index].get_mut_unsafe().set_identifier(this.identifier);
 
     System.cpu.restore_interrupts(state);
 
-    return &mut this.threads[index];
+    return new Optional<&mut Thread>(this.threads[index].get_mut_unsafe());
   }
   mut virtual func address_space() -> &mut AddressSpace {
-    return &mut address_space;
+    return &mut this.address_space;
   }
 
   mut virtual func thread_iterator() -> ThreadIterator {
@@ -75,7 +75,7 @@ class BasicProcess impl Process {
   }
 
   // called when finished loading
-  mut virtual func mark_ready() -> bool {
+  mut virtual func mark_ready() -> void {
     this.ready = true;
   }
 
@@ -83,7 +83,7 @@ class BasicProcess impl Process {
     return this.finished;
   }
 
-  mut virtual func mark_finished() -> bool {
+  mut virtual func mark_finished() -> void {
     this.finished = true;
   }
 
@@ -92,11 +92,11 @@ class BasicProcess impl Process {
 
     while (index < 1) {
       if (this.threads[index].is_empty()) {
-        return index;
+        return new Optional<u32>(index);
       }
 
       if (this.threads[index].get_value_unsafe().state() == ThreadState.finished()) {
-        return index;
+        return new Optional<u32>(index);
       }
 
       index = index + 1;

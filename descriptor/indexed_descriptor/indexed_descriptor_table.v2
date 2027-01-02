@@ -4,11 +4,19 @@
 class IndexedDescriptorTable impl DescriptorTable {
   descriptors: Optional<&mut KernelObject>[64];
 
+  new() {
+    index: u32 = 0;
+    while (index < 64) {
+      this.descriptors[index] = new Optional<&mut KernelObject>();
+      index = index + 1;
+    }
+  }
+
   mut virtual func insert(object: &mut KernelObject) -> Optional<DescriptorObject> {
     index: u32 = 0;
     while (index < 64) {
-      if (descriptors[index].is_empty()) {
-        descriptors[index] = new Optional<&mut KernelObject>(object);
+      if (this.descriptors[index].is_empty()) {
+        this.descriptors[index] = new Optional<&mut KernelObject>(object);
         return new Optional<DescriptorObject>(new IndexedDescriptorObject(index));
       }
 
@@ -24,7 +32,7 @@ class IndexedDescriptorTable impl DescriptorTable {
     if (indexed_descriptor.id() >= 64)
       return new Optional<&mut KernelObject>();
 
-    return descriptors[indexed_descriptor.id()];
+    return this.descriptors[indexed_descriptor.id()];
   }
 
   mut virtual func remove(descriptor: DescriptorObject) -> Optional<&mut KernelObject> {
@@ -33,9 +41,9 @@ class IndexedDescriptorTable impl DescriptorTable {
     if (indexed_descriptor.id() >= 64)
       return new Optional<&mut KernelObject>();
 
-    old_descriptor: Optional<&mut KernelObject> = descriptors[indexed_descriptor.id()];
+    old_descriptor: Optional<&mut KernelObject> = this.descriptors[indexed_descriptor.id()];
 
-    descriptors[indexed_descriptor.id()] = new Optional<&mut KernelObject>();
+    this.descriptors[indexed_descriptor.id()] = new Optional<&mut KernelObject>();
 
     return old_descriptor;
   }

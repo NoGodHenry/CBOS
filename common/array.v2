@@ -10,21 +10,21 @@ class ArrayView<P> {
   }
 
   func get_at(index: u32) -> P {
-    if (index < 0 || index > size)
+    if (index >= size)
       Panic.panic("Out of bounds read");
 
     return data[index];
   }
 
   func get_ref_at(index: u32) -> &P {
-    if (index < 0 || index > size)
+    if (index >= size)
       Panic.panic("Out of bounds read");
 
     return &data[index];
   }
 
   func get_mut_at(index: u32) -> &mut P {
-    if (index < 0 || index > size)
+    if (index >= size)
       Panic.panic("Out of bounds read");
 
     return &mut data[index];
@@ -41,14 +41,14 @@ class ArrayMutableView<P> {
   }
 
   func get_at(index: u32) -> P {
-    if (index < 0 || index > size)
+    if (index >= size)
       Panic.panic("Out of bounds read");
 
     return data[index];
   }
 
   mut func set(index: u32, value: P) -> void {
-    if (index < 0 || index > size)
+    if (index >= size)
       Panic.panic("Out of bounds write");
 
     data[index] = value;

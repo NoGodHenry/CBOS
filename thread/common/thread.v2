@@ -3,7 +3,7 @@ inline interface Thread {
   mut virtual func set_state(state: u32) -> void;
 
   virtual func identifier() -> u32;
-  mut virtual func set_identifier(id: u32) -> u32;
+  mut virtual func set_identifier(id: u32) -> void;
 
   virtual func start_address() -> u64;
   mut virtual func set_start_address(start_address: u64) -> void;

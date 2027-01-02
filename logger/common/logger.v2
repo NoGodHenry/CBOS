@@ -10,6 +10,8 @@ inline interface Logger {
     this.log(String.from(str, len));
   }
 
+  virtual func log_hex(label: &u8[], value: u64) -> void;
+
   func log_null_terminated(str: &u8[]) -> void {
     this.log(String.from_null_terminated(str));
   }

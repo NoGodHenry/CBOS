@@ -2,18 +2,21 @@
 #import "common/optional"
 #import "object/common/kernel_object"
 #import "memory/paging/common/mapping_flags"
+#import "memory/paging/common/physical_pml4"
+#import "thread/common/thread"
 #import "main"
 
 // PIE only
-// DATA (executable) .... DATA (writable) ..... STACK
+// HEADER ... DATA (executable) .... DATA (writable) ..... STACK
 class BasicProgramLoader impl ProgramLoader {
   mut virtual func load(process: &mut Process, image: &mut KernelObject) -> bool {
     image_length: u64 = 0;
     rela_start: u64 = 0;
     rela_end: u64 = 0;
-    if (image.read((&mut image_length) as u64, 8L) != 8
-        || image.read((&mut rela_start) as u64, 8L) != 8
-        || image.read((&mut rela_end) as u64, 8L) != 8
+    if (image.read((&mut image_length) as u64, 8L) != 8L
+        || image.read((&mut rela_start) as u64, 8L) != 8L
+        || image.read((&mut rela_end) as u64, 8L) != 8L
+        || image_length == 0L
         || image_length > 0x20000L
         || rela_end > image_length
         || rela_start > rela_end) {
@@ -28,39 +31,42 @@ class BasicProgramLoader impl ProgramLoader {
           .with_writable(true)
           .with_user(true)
     );
-    Unsafe.memory_set(base, 0 as u8, 32 * 4096L);
 
-    ok: bool = image.read(base, image_length) == image_length as i64;
-    image.close();
-    if (!ok) {
-      return false;
-    }
-
-    entry: u64 = base + rela_start;
-    while (entry < base + rela_end) {
-      offset: u64 = Unsafe.read64(entry);
-      info: u64 = Unsafe.read64(entry + 8);
-      addend: u64 = Unsafe.read64(entry + 16);
-      // 8 = R_X86_64_RELATIVE
-      if (info != 8 || offset > 0x20000L - 8) {
-        return false;
-      }
-      Unsafe.write64(base + offset, base + addend);
-      entry = entry + 24;
-    }
-
-    thread: &mut Thread = process.add_thread();
-
-    old_root: &mut PhysicalPML4 = System.page_mapper.active_root();
-    System.page_mapper.activate(process.address_space().pml4_table().get_second());
-
-    // TODO
-    Unsafe.memory_set(thread.stack_top(), 0 as u8, 176L);
-
+    thread: &mut Thread = process.add_thread().get_value();
     thread.set_start_address(base);
 
-    System.page_mapper.activate(old_root);
+    old_root_address: u64 = System.page_mapper.active_root() as u64;
+    System.page_mapper.activate(process.address_space().pml4_table().get_second());
 
-    return true;
+    Unsafe.memory_set(base, 0 as u8, 32L * 4096L);
+    ok: bool = image.read(base, image_length) == image_length as i64;
+
+    if (ok) {
+      entry_offset: u64 = rela_start;
+      while (ok && entry_offset < rela_end) {
+        if (rela_end - entry_offset < 24L) {
+          ok = false;
+        } else {
+          offset: u64 = Unsafe.read64(base + entry_offset);
+          info: u64 = Unsafe.read64(base + entry_offset + 8L);
+          addend: u64 = Unsafe.read64(base + entry_offset + 16L);
+          // 8 = R_X86_64_RELATIVE
+          if (info != 8L || offset > image_length - 8L) {
+            ok = false;
+          } else {
+            Unsafe.write64(base + offset, base + addend);
+            entry_offset = entry_offset + 24L;
+          }
+        }
+      }
+    }
+
+    if (ok) {
+      Unsafe.memory_set(thread.stack_top() - 176L, 0 as u8, 176L);
+    }
+
+    System.page_mapper.activate(old_root_address as &mut PhysicalPML4);
+    image.close();
+    return ok;
   }
 }

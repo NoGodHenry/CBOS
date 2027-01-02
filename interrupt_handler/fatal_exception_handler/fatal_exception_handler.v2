@@ -20,7 +20,8 @@ class FatalExceptionHandler impl InterruptHandler, Loadable {
     if (frame.from_user() && FatalExceptionHandler.is_recoverable(frame.exception())) {
       this.log_user_fault(frame.exception());
       this.log_details(frame);
-      //System.scheduler.exit_current(-1 as i64);
+
+      System.scheduler.exit_current(0 as i64);
       return;
     }
 
@@ -33,7 +34,7 @@ class FatalExceptionHandler impl InterruptHandler, Loadable {
     return vector != 2L && vector != 8L && vector != 18L;
   }
 
-  func log_details(frame: &mut InterruptFrame) -> void {
+  func log_details(frame: &InterruptFrame) -> void {
     System.logger.log_hex("vector ", frame.exception());
     System.logger.log_hex("error code ", frame.error_code());
     System.logger.log_hex("rip ", frame.rip());
